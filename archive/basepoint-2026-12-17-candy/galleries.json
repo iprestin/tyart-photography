@@ -1,0 +1,403 @@
+{
+  "site": {
+    "name": "Ty Art Photography",
+    "tagline": "Sports photography",
+    "about": "Tyler Artis is a sports photographer. Placeholder bio: Tyler will write this from the studio.",
+    "email": "",
+    "instagram": "tyartis_photography",
+    "ink": "#FF4F00"
+  },
+  "galleries": [
+    {
+      "slug": "basketball",
+      "title": "Basketball",
+      "note": "",
+      "cover": "sample-01",
+      "photos": [
+        {
+          "id": "sample-01",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#e45833"
+        },
+        {
+          "id": "sample-02",
+          "caption": "",
+          "w": 2400,
+          "h": 3600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#c88d39"
+        },
+        {
+          "id": "sample-03",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#ff5641"
+        },
+        {
+          "id": "sample-04",
+          "caption": "",
+          "w": 2400,
+          "h": 2400,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#f38a3b"
+        },
+        {
+          "id": "sample-05",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#e77f27"
+        },
+        {
+          "id": "sample-06",
+          "caption": "",
+          "w": 2400,
+          "h": 3000,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#f3903d"
+        }
+      ]
+    },
+    {
+      "slug": "football",
+      "title": "Football",
+      "note": "",
+      "cover": "sample-01",
+      "photos": [
+        {
+          "id": "sample-01",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#59732b"
+        },
+        {
+          "id": "sample-02",
+          "caption": "",
+          "w": 2400,
+          "h": 3600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#568e3e"
+        },
+        {
+          "id": "sample-03",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#136219"
+        },
+        {
+          "id": "sample-04",
+          "caption": "",
+          "w": 2400,
+          "h": 2400,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#2c815e"
+        },
+        {
+          "id": "sample-05",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#4b4d26"
+        },
+        {
+          "id": "sample-06",
+          "caption": "",
+          "w": 2400,
+          "h": 3000,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#5d5828"
+        },
+        {
+          "id": "sample-07",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#388742"
+        }
+      ]
+    },
+    {
+      "slug": "soccer",
+      "title": "Soccer",
+      "note": "",
+      "cover": "sample-01",
+      "photos": [
+        {
+          "id": "sample-01",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#3b7abf"
+        },
+        {
+          "id": "sample-02",
+          "caption": "",
+          "w": 2400,
+          "h": 3600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#1f8691"
+        },
+        {
+          "id": "sample-03",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#0760be"
+        },
+        {
+          "id": "sample-04",
+          "caption": "",
+          "w": 2400,
+          "h": 2400,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#396aad"
+        },
+        {
+          "id": "sample-05",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#42578e"
+        },
+        {
+          "id": "sample-06",
+          "caption": "",
+          "w": 2400,
+          "h": 3000,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#3865c4"
+        },
+        {
+          "id": "sample-07",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#196a88"
+        },
+        {
+          "id": "sample-08",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#1b7186"
+        },
+        {
+          "id": "sample-09",
+          "caption": "",
+          "w": 1200,
+          "h": 800,
+          "sizes": [
+            800,
+            1200
+          ],
+          "c": "#2d5fc3"
+        }
+      ]
+    },
+    {
+      "slug": "track",
+      "title": "Track",
+      "note": "",
+      "cover": "sample-01",
+      "photos": [
+        {
+          "id": "sample-01",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#e05a55"
+        },
+        {
+          "id": "sample-02",
+          "caption": "",
+          "w": 2400,
+          "h": 3600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#a44057"
+        },
+        {
+          "id": "sample-03",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#e62a52"
+        },
+        {
+          "id": "sample-04",
+          "caption": "",
+          "w": 2400,
+          "h": 2400,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#d92d4d"
+        },
+        {
+          "id": "sample-05",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#af5040"
+        },
+        {
+          "id": "sample-06",
+          "caption": "",
+          "w": 2400,
+          "h": 3000,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#b93d57"
+        },
+        {
+          "id": "sample-07",
+          "caption": "",
+          "w": 2400,
+          "h": 1350,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#df2756"
+        },
+        {
+          "id": "sample-08",
+          "caption": "",
+          "w": 2400,
+          "h": 1600,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#df5b52"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<!-- © 2026 Tyler Artis. Photographs all rights reserved. Jelly engine (ArtisType) © Prestin Artis, used with permission. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TY ART PHOTOGRAPHY</title>
+  <meta name="description" content="Ty Art Photography: sports photography by Tyler Artis.">
+  <meta name="theme-color" content="#ffffff">
+  <style>
+    :root { color-scheme: light; --ink: #FF4F00; --grey: #777; --ease: cubic-bezier(.2,.8,.2,1); --band: 26vh; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #fff; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { font-family: sans-serif; color: #111; }
+    a { color: inherit; }
+    button { background: none; border: none; font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; }
+
+    /* the landing: jelly equipment on a canvas, the name fixed in the middle */
+    #field { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    #field.grab { cursor: grab; } #field.grabbing { cursor: grabbing; }
+    #wordmark { position: fixed; left: 50%; top: 46%; z-index: 1; pointer-events: none; text-align: center;
+      transform: translate(-50%, -50%) scale(var(--s, 1)); transition: top .45s var(--ease), transform .45s var(--ease); }
+    #wordmark .word { display: inline-block; font: 900 clamp(56px, 14vw, 210px)/.82 "Arial Black", "Helvetica Neue", Helvetica, sans-serif;
+      letter-spacing: -.03em; white-space: nowrap; }
+    #wordmark .sub { display: block; margin-top: 1.1em; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; }
+    body.band #wordmark { top: calc(var(--band) / 2); --s: .34; }
+    body.band #wordmark .sub { opacity: 0; }
+
+    /* the sheet, as on prestinartis.com: slides up from the bottom. "band" stops it under the equipment,
+       "full" takes the whole screen so a gallery has nothing competing with it */
+    #sheet { position: fixed; inset: 0; z-index: 3; background: #fff; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain; box-shadow: 0 -8px 40px rgba(0,0,0,.10);
+      transform: translateY(100%); transition: transform .45s var(--ease); visibility: hidden; }
+    #sheet.band, #sheet.full { visibility: visible; }
+    #sheet.band { transform: translateY(var(--band)); }
+    #sheet.full { transform: translateY(0); box-shadow: none; }
+    #sheet:not(.band):not(.full) { transition: transform .45s var(--ease), visibility 0s .45s; }
+    .inner { padding: 36px 22px calc(80px + env(safe-area-inset-bottom, 0px)); }
+    #sheet.band .inner { padding-bottom: calc(var(--band) + 80px + env(safe-area-inset-bottom, 0px)); }
+    .view { animation: fade-up .45s var(--ease) both; }
+    @keyframes fade-up { from { opacity: 0; transform: translateY(14px); } }
+    .view[hidden] { display: none; }
+
+    /* Work: Prestin's Projects grid. 3 / 2 / 1 across, 4:3 covers, title over a grey line */
+    .label { font-size: 11px; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; max-width: 1200px; margin: 0 auto 24px; }
+    .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px 20px; max-width: 1200px; margin: 0 auto; }
+    @media (max-width: 860px) { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 543px) { .grid { grid-template-columns: 1fr; gap: 36px; } .inner { padding-left: 8px; padding-right: 8px; } .label, .card-g p { padding: 0 6px; } }
+    .card-g { display: block; text-decoration: none; font-size: 13px; line-height: 1.5; }
+    .card-g .thumb { aspect-ratio: 4 / 3; background: #ece9e2; margin-bottom: 10px; overflow: hidden; }
+    .card-g img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease); }
+    @media (hover: hover) { .card-g:hover img { transform: scale(1.025); } }
+    .meta { font-size: 11px; color: var(--grey); letter-spacing: .04em; }
+    picture { display: contents; }
+
+    /* a gallery: rows that keep every photo's shape (nothing cropped), equal height per row */
+    .g-head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: baseline; gap: 12px; margin: 0 0 28px; font-size: 13px; }
+    .g-head .back { color: var(--grey); text-decoration: none; padding: 10px 12px; margin: -10px -12px; justify-self: start; }
+    .g-head h1 { font-size: inherit; font-weight: normal; text-align: center; }
+    .g-head .meta { justify-self: end; }
+    .g-note { max-width: 62ch; margin: -12px auto 28px; text-align: center; font-size: 13px; line-height: 1.5; color: var(--grey); }
+    .rows { display: grid; gap: 8px; }
+    .row { display: flex; gap: 8px; }
+    .ph { flex: var(--ar) 1 0; min-width: 0; aspect-ratio: var(--ar); display: block; background: var(--c, #ece9e2); cursor: zoom-in; }
+    .ph img { width: 100%; height: 100%; display: block; }
+    .spacer { flex: var(--ar) 1 0; }
+    @media (max-width: 599px) { .rows, .row { gap: 6px; } }
+
+    /* the viewer: one photo on black, swipe or arrow keys */
+    #viewer { position: fixed; inset: 0; z-index: 10; background: #0a0a0a; color: #eee; display: grid;
+      grid-template-rows: auto 1fr auto; font-size: 12px; letter-spacing: .04em; }
+    #viewer[hidden] { display: none; }
+    #viewer.in { animation: v-in .3s ease both; }
+    @keyframes v-in { from { opacity: 0; } }
+    .v-bar { display: flex; justify-content: space-between; align-items: center; padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 10px;
+      transition: opacity .25s; }
+    .v-bar button, .v-nav { padding: 10px 12px; margin: -10px -12px; }
+    .v-stage { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .v-track { position: absolute; inset: 0; }
+    .v-slide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; }
+    .v-slide img { max-width: 100%; max-height: 100%; width: auto; height: auto; display: block; -webkit-user-drag: none; }
+    .v-cap { min-height: 3.4em; padding: 10px 18px calc(16px + env(safe-area-inset-bottom, 0px)); text-align: center; line-height: 1.5;
+      color: #bbb; transition: opacity .25s; }
+    .v-nav { position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; font-size: 22px; color: #eee; padding: 30px 22px; margin: 0;
+      transition: opacity .25s; }
+    .v-prev { left: 4px; } .v-next { right: 4px; }
+    .v-nav[disabled] { opacity: 0 !important; pointer-events: none; }
+    @media (hover: none) { .v-nav { display: none; } }
+    #viewer.clean .v-bar, #viewer.clean .v-cap, #viewer.clean .v-nav { opacity: 0; }
+
+    /* Info: a card over the landing, as on prestinartis.com */
+    .overlay { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .25s; }
+    .overlay.open { opacity: 1; pointer-events: auto; }
+    .card { background: #fff; padding: 48px 44px; max-width: 440px; width: 90%; box-shadow: 0 8px 40px rgba(0,0,0,.12);
+      font-size: 13px; line-height: 1.7; }
+    .card h2 { font-size: 11px; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 14px; }
+    .links { list-style: none; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
+    .copy { margin-top: 22px; font-size: 11px; color: var(--grey); }
+
+    footer { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; pointer-events: none;
+      padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px));
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+      font-size: 11px; letter-spacing: .04em; transition: background-color .45s; }
+    footer > * { pointer-events: auto; padding: 10px 12px; margin: -10px -12px; text-decoration: none; }
+    footer > :first-child { justify-self: start; } footer > :last-child { justify-self: end; }
+    body.sheet-open footer { background: #fff; }
+
+    @media (prefers-reduced-motion: reduce) {
+      #sheet, #wordmark, .view, #viewer.in, .card-g img { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="field" aria-label="Sports equipment you can grab and throw"></canvas>
+  <div id="wordmark" aria-hidden="true"><span class="word">TY ART</span><span class="sub">Photography</span></div>
+  <h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)">Ty Art Photography</h1>
+
+  <main id="sheet" aria-hidden="true" inert>
+    <div class="inner">
+      <section id="work-view" class="view" hidden>
+        <h2 class="label">Work</h2>
+        <div class="grid"></div>
+      </section>
+      <section id="gallery-view" class="view" hidden></section>
+    </div>
+  </main>
+
+  <section id="viewer" hidden role="dialog" aria-modal="true" aria-label="Photo">
+    <div class="v-bar"><span class="v-count"></span><button class="v-close">Close</button></div>
+    <div class="v-stage">
+      <div class="v-track"></div>
+      <button class="v-nav v-prev" aria-label="Previous photo">←</button>
+      <button class="v-nav v-next" aria-label="Next photo">→</button>
+    </div>
+    <p class="v-cap"></p>
+  </section>
+
+  <section id="info" class="overlay" aria-hidden="true">
+    <div class="card"></div>
+  </section>
+
+  <footer>
+    <a href="#/" id="home-link">Sports Photography</a>
+    <button id="work-btn" aria-expanded="false" aria-controls="sheet">Work</button>
+    <a href="#/info" id="info-link">Info</a>
+  </footer>
+
+<script>
+/* testing on a phone over the local network: script errors show in a red bar (never on the live site) */
+if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
+  const bar = m => { const d = document.createElement('div'); d.textContent = m;
+    d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#c00;color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:6px;white-space:pre-wrap';
+    d.onclick = () => d.remove(); document.body.append(d); };
+  addEventListener('error', e => bar(`${e.message}\n${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}`));
+  addEventListener('unhandledrejection', e => bar('promise: ' + (e.reason?.message || e.reason)));
+}
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   ArtisType — stroke-particle soft-body engine (© Prestin Artis, from
+   ~/portfolio/engines/artistype.js, unchanged). Each shape is built from its SVG
+   stroke paths as a chain of particles held by distance links, curvature springs
+   and shape recovery; shapes collide through a spatial hash.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(() => {
+  'use strict';
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  class Glyph {
+    constructor(shape,pose,index,customStrokes){
+      const packing=Math.min(pose.packingCap||1.32,pose.packingScale||1);
+      this.char=shape.char;this.index=index;this.w=pose.w*packing;this.h=pose.h*packing;this.angle=pose.angle||0;
+      this.nodes=[];this.paths=[];this.links=[];this.bounds={};this.cx=pose.x;this.cy=pose.y;
+      this.radius=Glyph.strokeRadius(this.char,this.w,this.h);
+      const co=Math.cos(this.angle),si=Math.sin(this.angle);
+      for(const stroke of customStrokes){
+        const local=stroke.points.map(p=>({x:p.x*this.w,y:p.y*this.h}));
+        let length=0;const lengths=[0];for(let i=1;i<local.length;i++){length+=Math.hypot(local[i].x-local[i-1].x,local[i].y-local[i-1].y);lengths.push(length)}
+        const count=Math.max(3,Math.ceil(length/(this.radius*Glyph.spacing))),path=[]; // spacing: .6 on prestinartis.com
+        for(let i=0;i<=count;i++){
+          if(stroke.closed&&i===count)break;
+          const distance=length*i/count;let j=1;while(j<lengths.length-1&&lengths[j]<distance)j++;
+          const t=(distance-lengths[j-1])/(lengths[j]-lengths[j-1]||1);
+          const lx=local[j-1].x+(local[j].x-local[j-1].x)*t,ly=local[j-1].y+(local[j].y-local[j-1].y)*t;
+          const reach=this.radius*(!stroke.closed&&(i===0||i===count)?1.1:.28);
+          let n=null,best=reach;for(const m of this.nodes){const d=Math.hypot(m.lx-lx,m.ly-ly);if(d<best){n=m;best=d}}
+          if(!n){const ox=lx*co-ly*si,oy=lx*si+ly*co;n={body:this,lx,ly,ox,oy,x:pose.x+ox,y:pose.y+oy,vx:0,vy:0,rx:this.radius,ry:this.radius};this.nodes.push(n)}
+          if(path.at(-1)!==n)path.push(n);
+        }
+        for(let i=1;i<path.length;i++)this.link(path[i-1],path[i]);
+        if(stroke.closed)this.link(path.at(-1),path[0]);
+        this.paths.push({nodes:path,closed:!!stroke.closed});
+      }
+      const owners=new Map(this.nodes.map(n=>[n,new Set()]));this.paths.forEach((p,i)=>p.nodes.forEach(n=>owners.get(n).add(i)));
+      for(const a of this.nodes)for(const b of this.nodes){
+        if(a===b||this.nodes.indexOf(a)>this.nodes.indexOf(b)||[...owners.get(a)].some(i=>owners.get(b).has(i)))continue;
+        if(Math.hypot(a.ox-b.ox,a.oy-b.oy)<this.radius*2.2)this.link(a,b);
+      }
+      this.update();
+    }
+    static spacing=.6;
+    static strokeRadius(c,w,h){return c==='I'?Math.max(6,h*.14):Math.max(6,Math.min(w*.25,h*({E:.14,R:.14,'4':.1,'0':.11}[c]??.17)))}
+    link(a,b){this.links.push({a,b,length:Math.hypot(a.ox-b.ox,a.oy-b.oy)})}
+    update(){
+      let x=0,y=0,minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;
+      for(const n of this.nodes){x+=n.x;y+=n.y;minX=Math.min(minX,n.x-n.rx);maxX=Math.max(maxX,n.x+n.rx);minY=Math.min(minY,n.y-n.ry);maxY=Math.max(maxY,n.y+n.ry)}
+      this.cx=x/this.nodes.length;this.cy=y/this.nodes.length;this.bounds={minX,maxX,minY,maxY};
+    }
+    hitTest(p){return this.nodes.some(n=>((p.x-n.x)/n.rx)**2+((p.y-n.y)/n.ry)**2<=1.1)}
+  }
+  class World {
+    static floorInset=0;
+    get floorY(){return this.height-World.floorInset}
+    constructor(width,height,glyphs){
+      this.width=width;this.height=height;this.glyphs=glyphs;this.nodes=glyphs.flatMap(g=>g.nodes);this.drag=null;this.energy=1;this.reducedMotion=false;
+      this.fitBase={scale:1,v:0};this.fitGoal=1;this.redistActive=false;
+      this.nodes.forEach((n,i)=>n.id=i);
+      // pair keys are numbers (lo*65536+hi) rather than Prestin's 'lo:hi' strings: same pairs, much faster lookups
+      this.neighbors=new Set();for(const g of glyphs)for(const a of g.nodes)for(const b of g.nodes)if(a.id<b.id&&Math.hypot(a.ox-b.ox,a.oy-b.oy)<g.radius*2.1)this.neighbors.add(a.id*65536+b.id);
+      for(const g of glyphs)for(const l of g.links)this.neighbors.add(Math.min(l.a.id,l.b.id)*65536+Math.max(l.a.id,l.b.id));
+      for(let i=0;i<25;i++)this.solve();for(const g of glyphs)g.update();this.sleep();
+    }
+    grab(g,p){const node=g.nodes.reduce((a,b)=>Math.hypot(a.x-p.x,a.y-p.y)<Math.hypot(b.x-p.x,b.y-p.y)?a:b);this.drag={glyph:g,node,x:p.x,y:p.y,dx:node.x-p.x,dy:node.y-p.y}}
+    release(){this.drag=null}
+    sleep(){for(const n of this.nodes)n.vx=n.vy=0;this.energy=0}
+    scaleGlyph(g,k){
+      g.update();g.w*=k;g.h*=k;g.radius*=k;
+      for(const n of g.nodes){n.ox*=k;n.oy*=k;n.rx*=k;n.ry*=k;n.x=g.cx+(n.x-g.cx)*k;n.y=g.cy+(n.y-g.cy)*k}
+      for(const l of g.links)l.length*=k;
+    }
+    solve(){
+      for(const g of this.glyphs){
+        for(const l of g.links){const dx=l.b.x-l.a.x,dy=l.b.y-l.a.y,d=Math.hypot(dx,dy)||1;
+          const rest=l.length,k=(d-rest)/d*.24;
+          l.a.x+=dx*k;l.a.y+=dy*k;l.b.x-=dx*k;l.b.y-=dy*k;
+        }
+        for(const path of g.paths){
+          const nodes=path.nodes,start=path.closed?0:1,end=path.closed?nodes.length:nodes.length-1;
+          for(let i=start;i<end;i++){
+            const n=nodes[i],a=nodes[(i-1+nodes.length)%nodes.length],b=nodes[(i+1)%nodes.length];
+            const dx=((a.x+b.x)/2-n.x+(n.ox-(a.ox+b.ox)/2))*.18;
+            const dy=((a.y+b.y)/2-n.y+(n.oy-(a.oy+b.oy)/2))*.18;
+            n.x+=dx;n.y+=dy;a.x-=dx/2;a.y-=dy/2;b.x-=dx/2;b.y-=dy/2;
+          }
+        }
+      }
+      let cell=16;for(const n of this.nodes)cell=Math.max(cell,Math.max(n.rx,n.ry)*2+3);const grid=new Map();
+      for(const a of this.nodes){
+        const gx=Math.floor(a.x/cell),gy=Math.floor(a.y/cell);
+        for(let x=gx-1;x<=gx+1;x++)for(let y=gy-1;y<=gy+1;y++){const list=grid.get((x+4096)*8192+y+4096);if(list)for(const b of list){
+          if(a.body===b.body&&this.neighbors.has(b.id*65536+a.id))continue;
+          const dx=a.x-b.x,dy=a.y-b.y,d=Math.hypot(dx,dy)||.001,nx=dx/d,ny=dy/d;
+          const ra=Math.hypot(a.rx*nx,a.ry*ny),rb=Math.hypot(b.rx*nx,b.ry*ny),overlap=ra+rb+1.8-d;
+          if(overlap>0){const k=overlap*.5;a.x+=nx*k;a.y+=ny*k;b.x-=nx*k;b.y-=ny*k;}
+        }}
+        const key=(gx+4096)*8192+gy+4096;if(!grid.has(key))grid.set(key,[]);grid.get(key).push(a);
+      }
+      for(const n of this.nodes){n.x=clamp(n.x,n.rx+3,this.width-n.rx-3);n.y=clamp(n.y,n.ry+3,this.floorY-n.ry-3)}
+    }
+    step(){
+      const old=this.nodes.map(n=>[n.x,n.y]);
+      for(const g of this.glyphs){
+        g.update();
+        const meanX=g.nodes.reduce((s,n)=>s+n.ox,0)/g.nodes.length,meanY=g.nodes.reduce((s,n)=>s+n.oy,0)/g.nodes.length;
+        for(const n of g.nodes){
+          const tx=g.cx+(n.ox-meanX),ty=g.cy+(n.oy-meanY);
+          n.vx+=(tx-n.x)*.024;n.vy+=(ty-n.y)*.024;
+        }
+      }
+      const move=this.nodes.map(n=>[n.vx,n.vy]);let held=null;
+      if(this.drag){const d=this.drag,n=d.node,mx=clamp(d.x+d.dx-n.x,-60,60),my=clamp(d.y+d.dy-n.y,-60,60);
+        for(const m of d.glyph.nodes){move[m.id][0]+=mx*.2;move[m.id][1]+=my*.2}
+        held={n,x0:n.x,y0:n.y,x:n.x+mx,y:n.y+my}}
+      let far=0,thin=Infinity;
+      for(const n of this.nodes)thin=Math.min(thin,n.rx,n.ry);
+      for(const [x,y] of move)far=Math.max(far,Math.hypot(x,y));
+      if(held)far=Math.max(far,Math.hypot(held.x-held.x0,held.y-held.y0));
+      const steps=clamp(Math.ceil(far/(thin*.5)),1,8),passes=Math.ceil(6/steps);
+      for(let s=1;s<=steps;s++){
+        this.nodes.forEach((n,i)=>{n.x+=move[i][0]/steps;n.y+=move[i][1]/steps});
+        for(let i=0;i<passes;i++){this.solve();if(held){const t=s/steps;
+          held.n.x=held.x0+(held.x-held.x0)*t;held.n.y=held.y0+(held.y-held.y0)*t;
+          held.n.x=clamp(held.n.x,held.n.rx+3,this.width-held.n.rx-3);
+          held.n.y=clamp(held.n.y,held.n.ry+3,this.floorY-held.n.ry-3);}}
+      }
+      let e=0;this.nodes.forEach((n,i)=>{n.vx=clamp((n.x-old[i][0])*(this.reducedMotion?.7:.94),-30,30);n.vy=clamp((n.y-old[i][1])*(this.reducedMotion?.7:.94),-30,30);e+=n.vx*n.vx+n.vy*n.vy});
+      this.energy=Math.sqrt(e/this.nodes.length);for(const g of this.glyphs)g.update();
+    }
+  }
+  window.ArtisType={Glyph,World};
+})();
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE FIELD — the equipment on the landing. Shapes in shapes/*.svg are centre-line
+   strokes (round caps, M/L/C/Q/Z only). Each shape's stroke weight comes from its
+   own SVG. The name is a fixed obstacle; the sheet's top edge is the floor, so
+   opening Work squeezes everything into the band above it.
+   ═══════════════════════════════════════════════════════════════════════════ */
+window.Field = (() => {
+  'use strict';
+  const SHAPES = ['basketball','football','baseball','bat','soccer','tennis-ball','racket','volleyball',
+                  'hockey-stick','puck','pin','shuttlecock','stopwatch','cone'];
+  const canvas = document.getElementById('field'), ctx = canvas.getContext('2d');
+  const word = document.querySelector('#wordmark .word');
+  const sheet = document.getElementById('sheet'), footer = document.querySelector('footer');
+  const clamp = (v,a,b) => Math.max(a, Math.min(b, v));
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const STEP = 1000/60, BAND_SCALE = .34;
+  let W = 0, H = 0, ratio = 1, world = null, infos = null, ink = '#FF4F00', mode = 'home', paused = false;
+  let raf = 0, prev = 0, acc = 0, quiet = 0, topZ = 100, activePtr = null, following = 0, obstacle = null;
+  const RAD = {};
+
+  /* ── SVG loading (Prestin's parser, normalised to the longest side) ── */
+  function flatten(d){
+    const out=[];let cx=0,cy=0,sx=0,sy=0;
+    const add=(x,y)=>out.push({x,y});
+    const cubic=(x0,y0,x1,y1,x2,y2,x3,y3)=>{const n=Math.max(4,Math.ceil((Math.hypot(x1-x0,y1-y0)+Math.hypot(x2-x1,y2-y1)+Math.hypot(x3-x2,y3-y2))/6));
+      for(let k=1;k<=n;k++){const t=k/n,u=1-t;add(u*u*u*x0+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x3,u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3)}};
+    const quad=(x0,y0,x1,y1,x2,y2)=>{const n=Math.max(3,Math.ceil(Math.hypot(x2-x0,y2-y0)/5));
+      for(let k=1;k<=n;k++){const t=k/n,u=1-t;add(u*u*x0+2*u*t*x1+t*t*x2,u*u*y0+2*u*t*y1+t*t*y2)}};
+    for(const chunk of d.match(/[MmLlHhVvCcQqZz][^MmLlHhVvCcQqZz]*/g)||[]){
+      const cmd=chunk[0],a=chunk.slice(1).trim().split(/[\s,]+/).filter(Boolean).map(Number);let i=0;
+      const n=k=>{const r=[];for(let j=0;j<k;j++)r.push(a[i++]??0);return r};
+      switch(cmd){
+        case 'M':{[cx,cy]=n(2);sx=cx;sy=cy;add(cx,cy);while(i<a.length){[cx,cy]=n(2);add(cx,cy)}break}
+        case 'm':{const[dx,dy]=n(2);cx+=dx;cy+=dy;sx=cx;sy=cy;add(cx,cy);break}
+        case 'L':while(i<a.length){[cx,cy]=n(2);add(cx,cy)}break;
+        case 'l':while(i<a.length){const[dx,dy]=n(2);cx+=dx;cy+=dy;add(cx,cy)}break;
+        case 'H':while(i<a.length){cx=a[i++];add(cx,cy)}break;
+        case 'h':while(i<a.length){cx+=a[i++];add(cx,cy)}break;
+        case 'V':while(i<a.length){cy=a[i++];add(cx,cy)}break;
+        case 'v':while(i<a.length){cy+=a[i++];add(cx,cy)}break;
+        case 'C':while(i<a.length){const[x1,y1,x2,y2,x3,y3]=n(6);cubic(cx,cy,x1,y1,x2,y2,x3,y3);cx=x3;cy=y3}break;
+        case 'c':while(i<a.length){const[a1,b1,a2,b2,a3,b3]=n(6);cubic(cx,cy,cx+a1,cy+b1,cx+a2,cy+b2,cx+a3,cy+b3);cx+=a3;cy+=b3}break;
+        case 'Q':while(i<a.length){const[x1,y1,x2,y2]=n(4);quad(cx,cy,x1,y1,x2,y2);cx=x2;cy=y2}break;
+        case 'q':while(i<a.length){const[a1,b1,a2,b2]=n(4);quad(cx,cy,cx+a1,cy+b1,cx+a2,cy+b2);cx+=a2;cy+=b2}break;
+        case 'Z':case 'z':add(sx,sy);cx=sx;cy=sy;break;
+      }
+    }
+    return out;
+  }
+  function resample(pts,count){
+    const ds=[0];for(let i=1;i<pts.length;i++)ds.push(ds[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
+    const total=ds.at(-1),out=[];
+    for(let k=0;k<=count;k++){const t=total*k/count;let j=1;while(j<ds.length-1&&ds[j]<t)j++;
+      const u=(t-ds[j-1])/(ds[j]-ds[j-1]||1);out.push({x:pts[j-1].x+(pts[j].x-pts[j-1].x)*u,y:pts[j-1].y+(pts[j].y-pts[j-1].y)*u})}
+    return out;
+  }
+  async function loadShape(name){
+    const r = await fetch(`shapes/${name}.svg`); if (!r.ok) throw new Error(`${r.status} shapes/${name}.svg`);
+    const doc = new DOMParser().parseFromString(await r.text(), 'image/svg+xml');
+    const raw = []; let sw = 0;
+    for (const el of doc.querySelectorAll('path')) {
+      const d = el.getAttribute('d') || '', pts = flatten(d);
+      if (pts.length < 2) continue;
+      raw.push({ pts, closed: /[Zz]\s*$/.test(d) });
+      sw = Math.max(sw, parseFloat(el.getAttribute('stroke-width')) || 0);
+    }
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for (const {pts} of raw) for (const p of pts) { x0=Math.min(x0,p.x); x1=Math.max(x1,p.x); y0=Math.min(y0,p.y); y1=Math.max(y1,p.y); }
+    const span = Math.max(x1-x0, y1-y0) || 1, cx = (x0+x1)/2, cy = (y0+y1)/2;
+    RAD[name] = (sw || span*.1) / 2 / span; // stroke radius as a share of the shape's longest side
+    return { name, strokes: raw.map(({pts,closed}) => ({ closed,
+      points: resample(pts.map(p => ({ x:(p.x-cx)/span, y:(p.y-cy)/span })), Math.max(6, Math.ceil(pts.length*.45))) })) };
+  }
+  ArtisType.Glyph.spacing = 1.15; // particles further apart than on the letters: 14 shapes, so keep the count near Prestin's 12 letters
+  const baseRadius = ArtisType.Glyph.strokeRadius;
+  ArtisType.Glyph.strokeRadius = (c,w,h) => RAD[c] != null ? RAD[c]*Math.max(w,h) : baseRadius(c,w,h);
+
+  /* the name is a wall: after every solve, any particle inside its box is pushed to the nearest edge */
+  const baseSolve = ArtisType.World.prototype.solve;
+  ArtisType.World.prototype.solve = function(){
+    baseSolve.call(this);
+    const r = obstacle; if (!r) return;
+    for (const n of this.nodes) {
+      const l=r.l-n.rx, rr=r.r+n.rx, t=r.t-n.ry, b=r.b+n.ry;
+      if (n.x<=l||n.x>=rr||n.y<=t||n.y>=b) continue;
+      const m = Math.min(n.x-l, rr-n.x, n.y-t, b-n.y);
+      if (m===n.x-l) n.x=l; else if (m===rr-n.x) n.x=rr; else if (m===n.y-t) n.y=t; else n.y=b;
+    }
+  };
+  function measureObstacle(){
+    const b = word.getBoundingClientRect(), padX = b.width*.02, padY = b.height*.06;
+    obstacle = { l:b.left+padX, r:b.right-padX, t:b.top+padY, b:b.bottom-padY };
+  }
+
+  /* ── layout ── */
+  const bandH = () => H * .26;
+  const footerH = () => H - footer.getBoundingClientRect().top;
+  function floorFor(m){ return m === 'home' ? H - footerH() : bandH(); }
+  function sizeFor(m){ // one size for every shape: enough room for all of them, never huge
+    const n = SHAPES.length;
+    if (m === 'home') return clamp(Math.sqrt(W*floorFor('home')*.24/n), 48, 160);
+    return clamp(Math.min(bandH()*.5, Math.sqrt(W*bandH()*.3/n)), 26, 110);
+  }
+  function wordBoxFor(m){ // where the name will be once its transition finishes (offsetWidth ignores transforms)
+    const s = m === 'home' ? 1 : BAND_SCALE, w = word.offsetWidth*s, h = word.offsetHeight*s;
+    const cy = m === 'home' ? H*.46 - (word.parentElement.offsetHeight - word.offsetHeight)/2*s : bandH()/2;
+    return { l:W/2-w/2, r:W/2+w/2, t:cy-h/2, b:cy+h/2 };
+  }
+  function slots(m){ // a scattered spot for each shape, clear of the name and of each other
+    const floor = floorFor(m), wb = wordBoxFor(m), out = [];
+    let s = sizeFor(m);
+    const rnd = mulberry(Math.floor(Math.random()*1e9));
+    for (let i = 0; i < SHAPES.length; i++) {
+      let best = null, bestGap = -Infinity;
+      for (let k = 0; k < 400; k++) {
+        const x = s/2 + rnd()*(W - s), y = s/2 + rnd()*(floor - s);
+        const gapWord = Math.max(wb.l - (x + s*.5), (x - s*.5) - wb.r, wb.t - (y + s*.5), (y - s*.5) - wb.b);
+        let gap = gapWord;
+        for (const o of out) gap = Math.min(gap, Math.hypot(o.x-x, o.y-y) - s*.95);
+        if (gap > bestGap) { bestGap = gap; best = { x, y }; }
+        if (gap > s*.15) break;
+      }
+      out.push(best);
+    }
+    return { pts: out, size: s };
+  }
+  function mulberry(a){ return () => { a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+
+  function build(){
+    const order = [...infos].sort(() => Math.random() - .5);
+    measureObstacle();
+    const { pts, size } = slots(mode);
+    const glyphs = order.map((info, i) => {
+      const angle = (Math.random() - .5) * .7;
+      const g = new ArtisType.Glyph({ char: info.name }, { x: pts[i].x, y: pts[i].y, w: size, h: size, angle }, i, info.strokes);
+      g.z = i; g.size0 = size; g.f = 1; g.fv = 0; g.wait = 0;
+      return g;
+    });
+    world = new ArtisType.World(W, H, glyphs);
+    world.reducedMotion = reduced.matches;
+    ArtisType.World.floorInset = H - floorFor(mode);
+    if (!reduced.matches) glyphs.forEach((g, i) => { world.scaleGlyph(g, .15); g.f = .15; g.wait = 6 + i*4; }); // pop in, one after another
+    wake();
+  }
+
+  /* ── per-step behaviour on top of the engine ── */
+  function tick(){
+    if (following) { // the floor rides the sheet's top edge while it slides
+      const top = sheet.getBoundingClientRect().top;
+      const floor = Math.max(bandH(), Math.min(top, H - footerH()));
+      ArtisType.World.floorInset = H - floor;
+      following--;
+    }
+    measureObstacle();
+    const goal = sizeFor(mode);
+    for (const g of world.glyphs) {
+      if (g.wait > 0) { g.wait--; continue; }
+      const target = goal / g.size0, d = target - g.f;
+      if (Math.abs(d) > .002 || Math.abs(g.fv) > .002) { // a spring, so sizes overshoot a little: jelly
+        g.fv = (g.fv + d*.09) * .78;
+        const nf = Math.max(.05, g.f + g.fv);
+        world.scaleGlyph(g, nf / g.f); g.f = nf; quiet = 0;
+      }
+      if (g.tx != null && world.drag?.glyph !== g) { // steering toward a new spot pushes on velocity, so they bump and squish on the way
+        const dx = g.tx - g.cx, dy = g.ty - g.cy;
+        if (Math.hypot(dx, dy) < 2) g.tx = null;
+        else { const ax = clamp(dx*.01, -2.2, 2.2), ay = clamp(dy*.01, -2.2, 2.2);
+          for (const n of g.nodes) { n.vx += ax; n.vy += ay; } quiet = 0; }
+      }
+    }
+    world.step();
+  }
+  function steerTo(m){
+    const { pts } = slots(m);
+    const free = pts.slice();
+    for (const g of [...world.glyphs].sort((a,b) => a.cy - b.cy)) { // nearest free spot, top shapes first
+      let bi = 0; free.forEach((p, i) => { if (Math.hypot(p.x-g.cx, p.y-g.cy) < Math.hypot(free[bi].x-g.cx, free[bi].y-g.cy)) bi = i; });
+      const p = free.splice(bi, 1)[0]; g.tx = p.x; g.ty = p.y;
+    }
+  }
+
+  /* ── drawing (Prestin's smooth stroke paths with a white halo where shapes overlap) ── */
+  function pathOf(g){
+    return g.paths.map(stroke => {
+      const nodes = stroke.nodes, count = nodes.length, path = new Path2D();
+      const at = n => [n.x, n.y], mid = (a,b) => [(a.x+b.x)/2, (a.y+b.y)/2];
+      if (stroke.closed) {
+        let s = mid(nodes.at(-1), nodes[0]); path.moveTo(...s);
+        for (let i = 0; i < count; i++) { const e = mid(nodes[i], nodes[(i+1)%count]); path.quadraticCurveTo(...at(nodes[i]), ...e); }
+        path.closePath();
+      } else {
+        path.moveTo(...at(nodes[0]));
+        for (let i = 1; i < count-1; i++) { const e = mid(nodes[i], nodes[i+1]); path.quadraticCurveTo(...at(nodes[i]), ...e); }
+        path.lineTo(...at(nodes.at(-1)));
+      }
+      return path;
+    });
+  }
+  function draw(){
+    ctx.setTransform(ratio,0,0,ratio,0,0);
+    ctx.clearRect(0,0,W,H);
+    if (!world) return;
+    const halo = Math.max(1.5, Math.min(4.5, Math.min(W,H)*.0035));
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const g of [...world.glyphs].sort((a,b) => a.z - b.z)) {
+      const paths = pathOf(g);
+      ctx.strokeStyle = 'rgba(255,255,255,.97)'; ctx.lineWidth = g.radius*2 + halo*2;
+      for (const p of paths) ctx.stroke(p);
+      ctx.strokeStyle = ink; ctx.lineWidth = g.radius*2;
+      for (const p of paths) ctx.stroke(p);
+    }
+  }
+
+  /* ── loop: fixed 60 Hz steps; sleeps when nothing moves ── */
+  function frame(t){
+    raf = 0;
+    const dt = prev ? Math.min(50, t - prev) : STEP; prev = t; acc += dt;
+    let n = 0; while (acc >= STEP && n < 3) { tick(); acc -= STEP; n++; } if (n === 3) acc = 0;
+    draw();
+    const busy = world.drag || world.energy > .04 || following > 0 || world.glyphs.some(g => g.wait > 0);
+    quiet = busy ? 0 : quiet + 1;
+    if (quiet < 40 && !paused) raf = requestAnimationFrame(frame); else prev = 0;
+  }
+  function wake(){ quiet = 0; if (!raf && world && !paused && !document.hidden) raf = requestAnimationFrame(frame); }
+
+  function resize(){
+    const w = innerWidth, h = innerHeight, r = Math.min(devicePixelRatio || 1, 2);
+    if (w === W && h === H && r === ratio) return;
+    W = w; H = h; ratio = r;
+    canvas.width = Math.round(W*ratio); canvas.height = Math.round(H*ratio);
+    if (!world) return;
+    world.width = W; world.height = H;
+    ArtisType.World.floorInset = H - floorFor(mode);
+    steerTo(mode); draw(); wake();
+  }
+
+  /* ── input (Prestin's grab and throw) ── */
+  function hit(pt){ if (!world) return null; const gs = [...world.glyphs].sort((a,b) => b.z - a.z); return gs.find(g => g.hitTest(pt)) || null; }
+  function release(){ world?.release(); const id = activePtr; activePtr = null;
+    if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id); canvas.classList.remove('grabbing'); }
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || activePtr !== null || !world) return;
+    const pt = { x: e.clientX, y: e.clientY }, g = hit(pt); if (!g) return;
+    e.preventDefault(); activePtr = e.pointerId; canvas.setPointerCapture(e.pointerId);
+    g.tx = null; g.wait = 0; world.grab(g, pt); g.z = ++topZ; canvas.classList.add('grabbing'); wake();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (activePtr !== null && e.pointerId !== activePtr) return;
+    if (world?.drag) { world.drag.x = clamp(e.clientX, 0, W); world.drag.y = clamp(e.clientY, 0, H); wake(); }
+    else canvas.classList.toggle('grab', !!hit({ x: e.clientX, y: e.clientY }));
+  });
+  const end = e => { if (e.pointerId === activePtr) { release(); wake(); } };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end); canvas.addEventListener('lostpointercapture', end);
+  addEventListener('blur', () => { release(); wake(); });
+  document.addEventListener('visibilitychange', () => { release(); if (document.hidden) { cancelAnimationFrame(raf); raf = 0; prev = 0; } else wake(); });
+  reduced.addEventListener('change', () => { if (world) world.reducedMotion = reduced.matches; });
+  let rt = 0; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(resize, 120); });
+
+  resize();
+  return {
+    get world(){ return world; }, // for poking at in the console
+    async start(color){
+      if (color) ink = color;
+      infos = await Promise.all(SHAPES.map(loadShape));
+      await (document.fonts?.ready || Promise.resolve());
+      build();
+    },
+    /* home: full field · band: squeezed above the Work sheet · covered: a gallery fills the screen, so sleep */
+    setMode(m){
+      const was = mode;
+      paused = m === 'covered';
+      const next = m === 'covered' ? 'band' : m;
+      mode = next;
+      if (!world) return;
+      if (paused) { following = 40; ArtisType.World.floorInset = H - bandH(); return; }
+      if (was !== next) { following = 40; steerTo(next); }
+      wake();
+    },
+  };
+})();
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE SITE — routes, Work, galleries, the viewer, Info. Everything shown comes from
+   galleries.json: gallery order, photo order and captions are just its order.
+   Routes (the address is the source of truth):
+     (no hash) home · #/work · #/g/<slug> · #/g/<slug>/<n> (n counts from 1) · #/info · #/studio
+   ═══════════════════════════════════════════════════════════════════════════ */
+(() => {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const sheet = $('#sheet'), workView = $('#work-view'), grid = workView.querySelector('.grid'), galView = $('#gallery-view');
+  const viewer = $('#viewer'), track = viewer.querySelector('.v-track'), info = $('#info');
+  const workBtn = $('#work-btn');
+  const TITLE = document.title;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+  const hex = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#ece9e2';
+  let data = null, view = { name: 'home' }, galSlug = null, galWidth = 0, listScroll = 0;
+
+  function parse(h){
+    let m;
+    if (/^#\/work\/?$/.test(h)) return { name: 'work' };
+    if ((m = /^#\/g\/([\w-]+)(?:\/(\d+))?\/?$/.exec(h))) return m[2] ? { name: 'viewer', slug: m[1], n: +m[2] } : { name: 'gallery', slug: m[1] };
+    if (/^#\/info\/?$/.test(h)) return { name: 'info' };
+    if (/^#\/studio\/?$/.test(h)) return { name: 'studio' };
+    return { name: 'home' };
+  }
+  const gallery = slug => data.galleries.find(g => g.slug === slug && g.photos?.length);
+
+  /* one photo as <picture>: WebP with a JPEG fallback, every size in srcset */
+  function picture(g, p, sizes, { eager = false, alt } = {}){
+    const base = `img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-`;
+    const set = ext => p.sizes.map(w => `${base}${w}.${ext} ${w}w`).join(', ');
+    return `<picture><source type="image/webp" srcset="${set('webp')}" sizes="${sizes}">` +
+      `<img src="${base}${p.sizes[0]}.jpg" srcset="${set('jpg')}" sizes="${sizes}" width="${p.w}" height="${p.h}"` +
+      ` alt="${esc(alt ?? (p.caption || g.title + ' photo'))}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" draggable="false"></picture>`;
+  }
+
+  /* ── Work: the galleries as cards ── */
+  function renderWork(){
+    grid.innerHTML = data.galleries.filter(g => g.photos?.length).map((g, i) => {
+      const cover = g.photos.find(p => p.id === g.cover) || g.photos[0];
+      return `<a class="card-g" href="#/g/${esc(g.slug)}"><div class="thumb" style="background:${hex(cover.c)}">` +
+        picture(g, cover, '(max-width: 543px) 100vw, (max-width: 860px) 50vw, 400px', { eager: i < 3, alt: '' }) +
+        `</div><p>${esc(g.title)}</p><p class="meta">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}</p></a>`;
+    }).join('');
+  }
+
+  /* ── a gallery: rows that keep each photo's shape; row breaks depend on the width ── */
+  function renderGallery(g){
+    galSlug = g.slug; galWidth = 0;
+    galView.innerHTML = `<header class="g-head"><a class="back" href="#/work">← Work</a><h1>${esc(g.title)}</h1>` +
+      `<span class="meta">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}</span></header>` +
+      (g.note ? `<p class="g-note">${esc(g.note)}</p>` : '') + `<div class="rows"></div>`;
+    layoutRows();
+  }
+  function layoutRows(){
+    const g = galSlug && gallery(galSlug), box = galView.querySelector('.rows');
+    if (!g || !box) return;
+    const cw = box.clientWidth; if (!cw || cw === galWidth) return; galWidth = cw;
+    const gap = cw < 600 ? 6 : 8, phone = cw < 600, target = phone ? Infinity : Math.min(440, Math.max(240, cw * .3));
+    const rows = []; let row = [], sum = 0;
+    g.photos.forEach((p, i) => {
+      row.push(i); sum += p.w / p.h;
+      if (phone || sum * target + gap * (row.length - 1) >= cw) { rows.push({ row, sum, full: true }); row = []; sum = 0; }
+    });
+    if (row.length) rows.push({ row, sum, full: false });
+    box.innerHTML = rows.map(({ row, sum, full }) => {
+      const fill = full ? sum : Math.max(sum, (cw - gap * (row.length - 1)) / target); // a short last row keeps the target height
+      const items = row.map(i => {
+        const p = g.photos[i], ar = p.w / p.h, px = Math.ceil((cw - gap * (row.length - 1)) * ar / fill);
+        return `<a class="ph" href="#/g/${esc(g.slug)}/${i + 1}" style="--ar:${ar.toFixed(4)};--c:${hex(p.c)}" data-i="${i}">` +
+          picture(g, p, px + 'px', { eager: i < 4 }) + `</a>`;
+      }).join('');
+      return `<div class="row">${items}${fill > sum ? `<span class="spacer" style="--ar:${(fill - sum).toFixed(4)}"></span>` : ''}</div>`;
+    }).join('');
+  }
+  let lr = 0; addEventListener('resize', () => { clearTimeout(lr); lr = setTimeout(() => { layoutRows(); if (!viewer.hidden) V.layout(); }, 120); });
+
+  /* ── the viewer ── */
+  const V = (() => {
+    let g = null, i = 0, drag = null, busy = false, fromGallery = false;
+    const count = viewer.querySelector('.v-count'), cap = viewer.querySelector('.v-cap');
+    const prevBtn = viewer.querySelector('.v-prev'), nextBtn = viewer.querySelector('.v-next'), stage = viewer.querySelector('.v-stage');
+    function sizesFor(p){ const r = stage.getBoundingClientRect(); return Math.ceil(Math.min(r.width - 24, r.height * p.w / p.h)) + 'px'; }
+    function slide(j, pos){
+      const p = g.photos[j]; if (!p) return '';
+      return `<div class="v-slide" style="transform:translateX(${pos * 100}%)" aria-hidden="${pos !== 0}">${picture(g, p, sizesFor(p), { eager: true })}</div>`;
+    }
+    function render(){
+      track.style.transition = 'none'; track.style.transform = '';
+      track.innerHTML = slide(i - 1, -1) + slide(i, 0) + slide(i + 1, 1); // neighbours load too, so swiping never waits
+      const p = g.photos[i];
+      count.textContent = `${i + 1} / ${g.photos.length}`;
+      cap.textContent = p.caption || '';
+      prevBtn.disabled = i === 0; nextBtn.disabled = i === g.photos.length - 1;
+      document.title = `${g.title} ${i + 1}/${g.photos.length} · ${TITLE}`;
+    }
+    function open(gal, n, pushed){
+      const same = g === gal && !viewer.hidden;
+      g = gal; i = Math.max(0, Math.min(n, g.photos.length - 1));
+      if (!same) { fromGallery = pushed; viewer.hidden = false; viewer.classList.remove('clean');
+        viewer.classList.add('in'); setTimeout(() => viewer.classList.remove('in'), 300);
+        viewer.querySelector('.v-close').focus({ preventScroll: true }); }
+      sheet.inert = true;
+      render();
+    }
+    function hide(){
+      if (viewer.hidden) return;
+      viewer.hidden = true; track.innerHTML = '';
+      const a = galView.querySelector(`.ph[data-i="${i}"]`);
+      if (a) { a.scrollIntoView({ block: 'nearest' }); a.focus({ preventScroll: true }); }
+    }
+    let closing = false;
+    function close(){ // back to the gallery: undo the history step if the viewer was opened from it
+      if (closing) return; closing = true; setTimeout(() => closing = false, 400); // a double Escape mustn't go back twice
+      if (fromGallery) history.back(); else location.replace(`#/g/${g.slug}`);
+    }
+    function go(d){
+      const j = i + d;
+      if (busy || j < 0 || j >= g.photos.length) return snap();
+      busy = true;
+      track.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'transform .32s cubic-bezier(.2,.8,.2,1)';
+      track.style.transform = `translateX(${-d * 100}%)`;
+      const done = () => { busy = false; i = j; history.replaceState(null, '', `#/g/${g.slug}/${i + 1}`); render(); };
+      if (track.style.transition === 'none') done(); else track.addEventListener('transitionend', done, { once: true });
+    }
+    function snap(){ track.style.transition = 'transform .25s cubic-bezier(.2,.8,.2,1)'; track.style.transform = ''; viewer.style.background = ''; }
+    prevBtn.onclick = () => go(-1); nextBtn.onclick = () => go(1);
+    viewer.querySelector('.v-close').onclick = close;
+    addEventListener('keydown', e => {
+      if (viewer.hidden) return;
+      if (e.key === 'ArrowRight') go(1); else if (e.key === 'ArrowLeft') go(-1); else if (e.key === 'Escape') close();
+    });
+    /* swipe: sideways for next / previous, down to close, a tap hides the captions */
+    stage.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || busy || e.target.closest('button')) return;
+      drag = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId, axis: null, dx: 0, dy: 0 };
+      stage.setPointerCapture(e.pointerId); track.style.transition = 'none';
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.dx = e.clientX - drag.x; drag.dy = e.clientY - drag.y;
+      if (!drag.axis && Math.hypot(drag.dx, drag.dy) > 8) drag.axis = Math.abs(drag.dx) > Math.abs(drag.dy) ? 'x' : 'y';
+      if (drag.axis === 'x') {
+        const edge = (i === 0 && drag.dx > 0) || (i === g.photos.length - 1 && drag.dx < 0);
+        track.style.transform = `translateX(${edge ? drag.dx * .3 : drag.dx}px)`;
+      } else if (drag.axis === 'y' && drag.dy > 0) {
+        track.style.transform = `translateY(${drag.dy}px) scale(${1 - Math.min(.15, drag.dy / 2000)})`;
+        viewer.style.background = `rgba(10,10,10,${1 - Math.min(.6, drag.dy / 500)})`;
+      }
+    });
+    const up = e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const d = drag; drag = null;
+      const v = d.dx / Math.max(1, performance.now() - d.t);
+      if (!d.axis) { viewer.classList.toggle('clean'); return; }
+      if (d.axis === 'x') { if (d.dx < -60 || v < -.45) go(1); else if (d.dx > 60 || v > .45) go(-1); else snap(); }
+      else if (d.dy > 110) { viewer.style.background = ''; close(); }
+      else snap();
+    };
+    stage.addEventListener('pointerup', up); stage.addEventListener('pointercancel', up);
+    return { open, hide, layout(){ if (g) render(); } };
+  })();
+
+  /* ── Info ── */
+  function renderInfo(){
+    const s = data.site || {};
+    const ig = s.instagram ? `<li><a href="https://www.instagram.com/${encodeURIComponent(s.instagram)}/" target="_blank" rel="noopener">Instagram: @${esc(s.instagram)}</a></li>` : '';
+    const mail = s.email ? `<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>` : '';
+    info.querySelector('.card').innerHTML = `<h2>${esc(s.name || 'Ty Art Photography')}</h2><p>${esc(s.about || '')}</p>` +
+      `<ul class="links">${mail}${ig}</ul><p class="copy">© ${new Date().getFullYear()} Tyler Artis. All photographs all rights reserved.</p>`;
+  }
+  info.addEventListener('click', e => { if (e.target === info) location.hash = '#/'; });
+
+  /* ── routing ── */
+  function show(){
+    const next = parse(location.hash);
+    if ((next.name === 'gallery' || next.name === 'viewer') && !gallery(next.slug)) { location.replace('#/work'); return; }
+    const was = view; view = next;
+    const sheetMode = next.name === 'work' ? 'band' : (next.name === 'gallery' || next.name === 'viewer') ? 'full' : '';
+    const wasGallery = was.name === 'gallery' || was.name === 'viewer';
+
+    if (next.name === 'work') {
+      if (workView.hidden) { if (wasGallery) galView.hidden = true; workView.hidden = false; sheet.scrollTop = listScroll; restart(workView); }
+    } else if (sheetMode === 'full') {
+      if (galSlug !== next.slug || galView.hidden) {
+        if (!workView.hidden) listScroll = sheet.scrollTop;
+        workView.hidden = true; galView.hidden = false; renderGallery(gallery(next.slug)); // shown first: the rows need its width sheet.scrollTop = 0; restart(galView);
+      }
+    }
+    sheet.className = sheetMode;
+    sheet.inert = !sheetMode; sheet.setAttribute('aria-hidden', String(!sheetMode));
+    document.body.classList.toggle('band', !!sheetMode);
+    document.body.classList.toggle('sheet-open', !!sheetMode);
+    workBtn.setAttribute('aria-expanded', String(!!sheetMode));
+    Field.setMode(sheetMode === 'full' ? 'covered' : sheetMode === 'band' ? 'band' : 'home');
+
+    if (next.name === 'viewer') V.open(gallery(next.slug), next.n - 1, was.name === 'gallery' && was.slug === next.slug);
+    else { V.hide(); sheet.inert = !sheetMode; }
+
+    info.classList.toggle('open', next.name === 'info' || next.name === 'studio');
+    info.setAttribute('aria-hidden', String(!info.classList.contains('open')));
+    if (next.name === 'studio') info.querySelector('.card').innerHTML = '<h2>Studio</h2><p>Coming next: Tyler signs in here with his password to add, order and caption photos.</p>';
+    else if (next.name === 'info') renderInfo();
+
+    if (next.name !== 'viewer') document.title = next.name === 'gallery' ? `${gallery(next.slug).title} · ${TITLE}` : next.name === 'work' ? `Work · ${TITLE}` : TITLE;
+  }
+  function restart(el){ el.style.animation = 'none'; el.offsetHeight; el.style.animation = ''; }
+
+  workBtn.addEventListener('click', () => {
+    const n = view.name;
+    if (n === 'work') location.hash = '#/'; else location.hash = '#/work';
+  });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !viewer.hidden) return;
+    if (view.name === 'gallery') location.hash = '#/work';
+    else if (view.name === 'work' || view.name === 'info' || view.name === 'studio') location.hash = '#/';
+  });
+  addEventListener('hashchange', show);
+
+  fetch('galleries.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('galleries.json ' + r.status); return r.json(); }).then(d => {
+    data = d;
+    if (d.site?.ink && /^#[0-9a-f]{6}$/i.test(d.site.ink)) document.documentElement.style.setProperty('--ink', d.site.ink);
+    renderWork(); show();
+    Field.start(d.site?.ink);
+  }).catch(err => {
+    document.body.insertAdjacentHTML('beforeend', `<p style="position:fixed;top:20px;left:20px;z-index:99;font:13px sans-serif">Couldn't load the site data (${esc(err.message)}). Open it through the local server, not as a file.</p>`);
+  });
+})();
+</script>
+</body>
+</html>
