@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ty Art Photography: candy items</title>
+  <meta name="robots" content="noindex">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+  <style>
+    :root { color-scheme: light; --ink: #FF4F00; --grey: #777; }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { font-family: sans-serif; color: #111; background: #fff; min-height: 100vh; }
+    a { color: inherit; }
+    main { padding: 0 22px 90px; max-width: 1500px; margin: 0 auto; }
+    header { text-align: center; padding: 56px 0 30px; }
+    .word { display: inline-block; font: 900 clamp(48px, 9vw, 130px)/.82 "Arial Black", "Helvetica Neue", Helvetica, sans-serif;
+      letter-spacing: -.03em; white-space: nowrap; text-decoration: none; }
+    .sub { display: block; margin-top: 1.1em; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; }
+    .intro { max-width: 640px; margin: 34px auto 0; }
+    .intro h1 { font-size: 13px; font-weight: 600; letter-spacing: .02em; }
+    .intro p { margin-top: 6px; font-size: 11px; line-height: 1.55; color: var(--grey); }
+    .intro p b { color: var(--ink); font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+    .cell { position: relative; aspect-ratio: 4 / 3.4; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .cell.grabbing { cursor: grabbing; }
+    .cell canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .cell .lab { position: absolute; left: 10px; bottom: 8px; font-size: 10px; letter-spacing: .04em; color: rgba(0,0,0,.45); pointer-events: none; }
+    footer { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6;
+      padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px));
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+      font-size: 11px; letter-spacing: .04em; background: rgba(255,255,255,.92); }
+    footer > * { padding: 10px 12px; margin: -10px -12px; text-decoration: none; }
+    footer > :first-child { justify-self: start; } footer > :last-child { justify-self: end; }
+    #err { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #d00; color: #fff; font: 12px/1.4 monospace; padding: 8px 12px; white-space: pre-wrap; display: none; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr 1fr; gap: 10px; } header { padding-top: 44px; } }
+    @media (max-width: 560px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div id="err"></div>
+  <main>
+    <header>
+      <a class="word" href="/">TY ART</a><span class="sub">Photography</span>
+      <div class="intro">
+        <h1>Candy items: soccer ball, baseball, bat, running spike</h1>
+        <p>New equipment in the glossy candy look of the landing (<a href="/?look=candy">?look=candy</a>), next to its basketball for scale.
+          One camera for all, at the art-directed sizes (basketball 1.00, soccer .95, baseball .55, bat 1.6, spike 1.15).
+          Drag to turn them. <b><a href="/">Back to the site</a></b></p>
+      </div>
+    </header>
+    <div class="grid" id="grid"></div>
+  </main>
+  <footer>
+    <a href="/">Sports Photography</a>
+    <a href="/#/work">Work</a>
+    <a href="/#/info">Info</a>
+  </footer>
+
+<script>
+  (() => { const local = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(location.hostname);
+    const show = m => { if (!local) return; const e = document.getElementById('err'); e.style.display = 'block'; e.textContent += m + '\n'; };
+    addEventListener('error', e => show(e.message + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : '')));
+    addEventListener('unhandledrejection', e => show(String(e.reason?.stack || e.reason))); })();
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { ITEMS } from './candy-items.js';
+
+const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/* candy.js's material patch (grooves, stripes, micro, rim), plus aPanel: a second colour */
+const NOISE = `
+vec3 h33(vec3 p){ p = fract(p*vec3(.1031,.1030,.0973)); p += dot(p, p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+float cell1(vec3 p){ vec3 i=floor(p), f=fract(p); float d=9.0;
+  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){
+    vec3 o=vec3(float(x),float(y),float(z)); vec3 r=o+0.15+0.7*h33(i+o)-f; d=min(d,dot(r,r)); }
+  return sqrt(d); }
+float microH(vec3 p){ float c = cell1(p*uMicroFreq); return 1.0 - min(c*c*1.6, 1.0); }`;
+function candyMaterial(params, o = {}) {
+  const defines = {};
+  if (o.micro) defines.MICRO = 1;
+  if (o.stripe) defines.STRIPES = 1;
+  if (o.panel) defines.PANELS = 1;
+  const u = {
+    uGrooveColor: { value: new THREE.Color(o.groove?.[0] || '#000') }, uGrooveMix: { value: o.groove?.[1] || 0 }, uGrooveAO: { value: o.groove?.[2] || 0 },
+    uStripe: { value: new THREE.Vector2(.6, .7) }, uStripeColor: { value: new THREE.Color(o.stripe || '#fff') },
+    uMicroFreq: { value: o.micro?.[1] || 1 }, uMicroAmp: { value: o.micro?.[2] || 0 },
+    uGlowColor: { value: new THREE.Color(o.rim?.[0] || '#000') }, uRim: { value: o.rim?.[1] || 0 },
+    uPanelColor: { value: new THREE.Color(o.panel || '#000') },
+  };
+  const m = new THREE.MeshPhysicalMaterial(params);
+  m.defines = { ...m.defines, ...defines };
+  m.customProgramCacheKey = () => 'candy' + JSON.stringify(defines);
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', `#include <common>
+        attribute float aGroove; attribute vec3 aRest; varying float vGroove; varying vec3 vRest;
+        #ifdef PANELS
+        attribute float aPanel; varying float vPanel;
+        #endif`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        vGroove = aGroove; vRest = aRest;
+        #ifdef PANELS
+        vPanel = aPanel;
+        #endif`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        varying float vGroove; varying vec3 vRest;
+        #ifdef PANELS
+        varying float vPanel; uniform vec3 uPanelColor;
+        #endif
+        uniform vec3 uGrooveColor; uniform float uGrooveMix; uniform float uGrooveAO;
+        uniform vec2 uStripe; uniform vec3 uStripeColor; uniform float uMicroFreq; uniform float uMicroAmp;
+        uniform vec3 uGlowColor; uniform float uRim;
+        ${NOISE}`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        #ifdef PANELS
+        { float aa = fwidth(vPanel) * .75 + .01; diffuseColor.rgb = mix(diffuseColor.rgb, uPanelColor, smoothstep(.5 - aa, .5 + aa, vPanel)); }
+        #endif
+        diffuseColor.rgb = mix(diffuseColor.rgb, uGrooveColor, clamp(vGroove, 0.0, 1.0) * uGrooveMix);
+        #ifdef STRIPES
+        { float ax = abs(vRest.x); float aa = fwidth(ax) + .002;
+          float sm = smoothstep(uStripe.x - aa, uStripe.x + aa, ax) - smoothstep(uStripe.y - aa, uStripe.y + aa, ax);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uStripeColor, sm); }
+        #endif
+        diffuseColor.rgb *= 1.0 - uGrooveAO * vGroove;`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        #ifdef MICRO
+        { float e = 0.15 / uMicroFreq; float h0 = microH(vRest);
+          vec3 g = vec3(microH(vRest + vec3(e,0,0)) - h0, microH(vRest + vec3(0,e,0)) - h0, microH(vRest + vec3(0,0,e)) - h0) / (e * uMicroFreq);
+          g *= uMicroAmp * (1.0 - 0.6 * vGroove);
+          vec3 gv = g; gv -= dot(gv, normal) * normal; normal = normalize(normal - gv); }
+        #endif`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        { float rim = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5); totalEmissiveRadiance += uGlowColor * rim * uRim; }`);
+  };
+  return m;
+}
+
+/* the reference: candy.js's basketball (style 1), copied */
+const TH0 = .86, TA = .24;
+function ballSeamDist(x, y, z) {
+  const d1 = Math.abs(Math.asin(Math.max(-1, Math.min(1, y)))), d2 = Math.abs(Math.asin(Math.max(-1, Math.min(1, x))));
+  const th = Math.acos(Math.min(1, Math.abs(x))), ph = Math.atan2(z, y);
+  return Math.min(d1, d2, Math.abs(th - (TH0 + TA * Math.cos(2 * ph))));
+}
+function ballGeo(o, detail) {
+  let g = new THREE.IcosahedronGeometry(1, detail);
+  g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g);
+  const p = g.attributes.position, n = p.count, gr = new Float32Array(n), v = new THREE.Vector3();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    const d = ballSeamDist(v.x, v.y, v.z), s = d / o.w, groove = s < 1 ? (1 - s * s) ** 2 : 0;
+    const lump = .004 * Math.sin(v.x * 7.1 + v.y * 3.3) * Math.sin(v.z * 5.7 - v.y * 2.1);
+    const r = 1 + o.bulge * smooth(0, o.puffW, d) - o.depth * groove + lump;
+    p.setXYZ(i, v.x * r, v.y * r, v.z * r); gr[i] = groove;
+  }
+  g.setAttribute('aGroove', new THREE.BufferAttribute(gr, 1));
+  return g;
+}
+const ALL = {
+  basketball: { scale: 1, turn: [.45, -.5, .12], label: 'basketball (reference, 1.00)', build: () => [{ geo: ballGeo({ depth: .075, w: .1, bulge: .025, puffW: .3 }, 34),
+    mat: { params: { color: '#ff7a2e', roughness: .3, clearcoat: .7, clearcoatRoughness: .18, sheen: .5, sheenColor: '#ffc89a', sheenRoughness: .4 },
+      groove: ['#d94a10', .55, .1], micro: [1, 55, .14], rim: ['#ffb27a', .35] } }] },
+  ...ITEMS,
+};
+
+/* one renderer off screen; each cell keeps its own 2D canvas */
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.VSMShadowMap;
+renderer.setClearColor(0xffffff, 1);
+renderer.setPixelRatio(1);
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .04).texture;
+const HALF_W = 2.05; // the same camera for every cell: world units from the centre to the side edge
+
+const grid = document.getElementById('grid'), cells = [];
+for (const [name, it] of Object.entries(ALL)) {
+  const el = document.createElement('div'); el.className = 'cell';
+  const view = document.createElement('canvas'); el.append(view);
+  const lab = document.createElement('div'); lab.className = 'lab'; el.append(lab);
+  grid.append(el);
+
+  const scene = new THREE.Scene(); scene.environment = env; scene.background = new THREE.Color('#ffffff');
+  const key = new THREE.DirectionalLight('#fff3e6', 2.3); key.position.set(-3.2, 5.5, 10); key.castShadow = true;
+  Object.assign(key.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 30 });
+  key.shadow.mapSize.set(1024, 1024); key.shadow.radius = 10; key.shadow.blurSamples = 16; key.shadow.bias = -.0005;
+  scene.add(key);
+  const rim = new THREE.DirectionalLight('#ffffff', .5); rim.position.set(6, -3, -6); scene.add(rim);
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ color: '#5a3a5a', opacity: .17 }));
+  catcher.receiveShadow = true; scene.add(catcher);
+
+  const parts = it.build(THREE, { mergeVertices, mergeGeometries });
+  const inner = new THREE.Group(), outer = new THREE.Group(); outer.add(inner); scene.add(outer);
+  let verts = 0;
+  for (const p of parts) {
+    const geo = p.geo; verts += geo.attributes.position.count;
+    geo.setAttribute('aRest', geo.attributes.position.clone()); geo.computeVertexNormals();
+    const mesh = new THREE.Mesh(geo, candyMaterial(p.mat.params, p.mat)); mesh.castShadow = true; inner.add(mesh);
+  }
+  // the shown pose, and its size: the longest side on screen = 2 × scale (the basketball is 2 across)
+  const turn = new THREE.Euler(...it.turn); inner.rotation.copy(turn);
+  const box = new THREE.Box3().setFromObject(inner, true), sz = box.getSize(new THREE.Vector3());
+  const k = 2 * it.scale / Math.max(sz.x, sz.y);
+  inner.scale.setScalar(k);
+  const c = box.getCenter(new THREE.Vector3()).multiplyScalar(k); inner.position.set(-c.x, -c.y, -c.z);
+  catcher.position.z = -sz.z * k * .5 - .25;
+  lab.textContent = `${it.label || name + ' (' + it.scale.toFixed(2) + ')'} · ${verts.toLocaleString()} vertices`;
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100); cam.position.z = 20;
+  const cell = { name, el, view, ctx: view.getContext('2d'), scene, cam, outer, inner, verts, k, box, yaw: 0, pitch: 0, phase: cells.length * 1.3 };
+  cells.push(cell);
+
+  let drag = null;
+  el.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, yaw: cell.yaw, pitch: cell.pitch }; el.setPointerCapture(e.pointerId); el.classList.add('grabbing'); });
+  el.addEventListener('pointermove', e => { if (!drag) return;
+    cell.yaw = drag.yaw + (e.clientX - drag.x) * .012; cell.pitch = Math.max(-1.2, Math.min(1.2, drag.pitch + (e.clientY - drag.y) * .01)); });
+  const end = () => { drag = null; el.classList.remove('grabbing'); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+
+const DPR = Math.min(devicePixelRatio, 2);
+let glW = 0, glH = 0;
+function sizeCells() {
+  let mw = 1, mh = 1;
+  for (const c of cells) {
+    const w = Math.max(1, Math.round(c.el.clientWidth * DPR)), h = Math.max(1, Math.round(c.el.clientHeight * DPR));
+    if (c.view.width !== w || c.view.height !== h) { c.view.width = w; c.view.height = h; }
+    mw = Math.max(mw, w); mh = Math.max(mh, h);
+  }
+  if (mw !== glW || mh !== glH) { glW = mw; glH = mh; renderer.setSize(glW, glH, false); }
+}
+sizeCells(); addEventListener('resize', sizeCells);
+
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function renderCell(c, w, h, t, target = c.ctx) {
+  const hh = HALF_W * h / w; Object.assign(c.cam, { left: -HALF_W, right: HALF_W, top: hh, bottom: -hh }); c.cam.updateProjectionMatrix();
+  c.outer.rotation.set(c.pitch, c.yaw + (RM ? 0 : .35 * Math.sin(t * .35 + c.phase)), 0);
+  renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h); renderer.setScissorTest(true);
+  renderer.render(c.scene, c.cam);
+  if (target) { target.clearRect(0, 0, w, h); target.drawImage(renderer.domElement, 0, glH - h, w, h, 0, 0, w, h); }
+}
+function loop(now) {
+  requestAnimationFrame(loop);
+  if (document.hidden) return;
+  for (const c of cells) { const r = c.el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) continue; renderCell(c, c.view.width, c.view.height, now / 1000); }
+}
+requestAnimationFrame(loop);
+
+/* for the colliders: the shown pose's outline in the collider's 300×300 frame (longest side fills `fill` px, centred) */
+window.__items = { cells, THREE,
+  outline(name, fill = 260, cols = 13) {
+    const c = cells.find(c => c.name === name), pts = [], v = new THREE.Vector3();
+    c.inner.updateMatrixWorld(true); c.outer.rotation.set(0, 0, 0); c.outer.updateMatrixWorld(true);
+    c.inner.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position;
+      for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); pts.push([v.x, v.y]); } });
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const [x, y] of pts) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    const s = fill / Math.max(x1 - x0, y1 - y0), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const P = pts.map(([x, y]) => [150 + (x - cx) * s, 150 - (y - cy) * s]);
+    const out = [];
+    for (let i = 0; i < cols; i++) { const a = 150 - (x1 - x0) * s / 2 + (i + .5) / cols * (x1 - x0) * s, b = a + (x1 - x0) * s / cols;
+      let top = 1e9, bot = -1e9; for (const [x, y] of P) if (x >= a - (x1 - x0) * s / cols / 2 && x < b - (x1 - x0) * s / cols / 2) { top = Math.min(top, y); bot = Math.max(bot, y); }
+      out.push([Math.round(a), Math.round(top), Math.round(bot)]); }
+    return { w: Math.round((x1 - x0) * s), h: Math.round((y1 - y0) * s), ratio: +((y1 - y0) / (x1 - x0)).toFixed(3), cols: out };
+  },
+  snap(name = 'items-review.png') { // one still of every cell, in a row of 3 (downloads)
+    const cw = 600, ch = Math.round(cw * 3.4 / 4), cols = 3, rows = Math.ceil(cells.length / cols);
+    const out = document.createElement('canvas'); out.width = cols * cw; out.height = rows * ch;
+    const x = out.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, out.width, out.height);
+    renderer.setSize(Math.max(glW, cw), Math.max(glH, ch), false); const gh = renderer.domElement.height;
+    cells.forEach((c, i) => { renderCell(c, cw, ch, 0, null); x.drawImage(renderer.domElement, 0, gh - ch, cw, ch, (i % cols) * cw, Math.floor(i / cols) * ch, cw, ch);
+      x.fillStyle = 'rgba(0,0,0,.45)'; x.font = '15px sans-serif'; x.fillText(c.el.querySelector('.lab').textContent, (i % cols) * cw + 14, Math.floor(i / cols) * ch + ch - 14); });
+    renderer.setSize(glW, glH, false);
+    return out.toDataURL('image/png');
+  },
+};
+</script>
+</body>
+</html>

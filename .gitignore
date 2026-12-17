@@ -1,0 +1,7 @@
+# full-size photos: never published
+originals/
+# working notes: they name people who must stay out of the public site, and local addresses
+CLAUDE.md
+archive/**/CLAUDE.md
+.DS_Store
+__pycache__/

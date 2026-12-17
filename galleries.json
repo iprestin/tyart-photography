@@ -1,0 +1,175 @@
+{
+  "site": {
+    "name": "Ty Art Photography",
+    "tagline": "Sports photography",
+    "about": "Tyler Artis is a sports photographer: high school and college football, track and field, and creative work. Placeholder bio: Tyler will write his own from the Studio.",
+    "email": "",
+    "instagram": "tyartis_photography",
+    "ink": "#FF4F00"
+  },
+  "galleries": [
+    {
+      "slug": "football",
+      "title": "Football",
+      "note": "",
+      "cover": "01-touchdown-run",
+      "photos": [
+        {
+          "id": "01-touchdown-run",
+          "caption": "",
+          "w": 2046,
+          "h": 1364,
+          "sizes": [
+            800,
+            1600,
+            2046
+          ],
+          "c": "#96925c"
+        },
+        {
+          "id": "02-sideline-catch",
+          "caption": "",
+          "w": 1440,
+          "h": 960,
+          "sizes": [
+            800,
+            1440
+          ],
+          "c": "#493313"
+        },
+        {
+          "id": "03-lift",
+          "caption": "",
+          "w": 1364,
+          "h": 1364,
+          "sizes": [
+            800,
+            1364
+          ],
+          "c": "#8a7355"
+        },
+        {
+          "id": "04-night-celebration",
+          "caption": "",
+          "w": 2400,
+          "h": 3111,
+          "sizes": [
+            800,
+            1600,
+            2400
+          ],
+          "c": "#4e3719"
+        },
+        {
+          "id": "05-trophy",
+          "caption": "",
+          "w": 2160,
+          "h": 2880,
+          "sizes": [
+            800,
+            1600,
+            2160
+          ],
+          "c": "#5b4f48"
+        }
+      ]
+    },
+    {
+      "slug": "track-and-field",
+      "title": "Track & Field",
+      "note": "",
+      "cover": "01-the-jump",
+      "photos": [
+        {
+          "id": "01-the-jump",
+          "caption": "",
+          "w": 2110,
+          "h": 2696,
+          "sizes": [
+            800,
+            1600,
+            2110
+          ],
+          "c": "#c38e72"
+        },
+        {
+          "id": "02-the-roar",
+          "caption": "",
+          "w": 2160,
+          "h": 2880,
+          "sizes": [
+            800,
+            1600,
+            2160
+          ],
+          "c": "#5e322b"
+        },
+        {
+          "id": "03-the-flag",
+          "caption": "",
+          "w": 1365,
+          "h": 1820,
+          "sizes": [
+            800,
+            1365
+          ],
+          "c": "#724140"
+        },
+        {
+          "id": "04-the-walk",
+          "caption": "",
+          "w": 1440,
+          "h": 960,
+          "sizes": [
+            800,
+            1440
+          ],
+          "c": "#848484"
+        }
+      ]
+    },
+    {
+      "slug": "creative",
+      "title": "Creative",
+      "note": "",
+      "cover": "01-poster",
+      "photos": [
+        {
+          "id": "01-poster",
+          "caption": "",
+          "w": 2160,
+          "h": 2880,
+          "sizes": [
+            800,
+            1600,
+            2160
+          ],
+          "c": "#6b2e34"
+        },
+        {
+          "id": "02-thermal",
+          "caption": "",
+          "w": 1440,
+          "h": 960,
+          "sizes": [
+            800,
+            1440
+          ],
+          "c": "#ab9aaa"
+        },
+        {
+          "id": "03-stage",
+          "caption": "",
+          "w": 2046,
+          "h": 1364,
+          "sizes": [
+            800,
+            1600,
+            2046
+          ],
+          "c": "#435655"
+        }
+      ]
+    }
+  ]
+}

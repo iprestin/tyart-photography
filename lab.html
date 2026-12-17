@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lab · TY ART PHOTOGRAPHY</title>
+  <meta name="robots" content="noindex">
+  <!--
+    lab.html: every page, landing iteration, jelly and piece of equipment made for the site, each live in a
+    small window you can play with. Internal (unlisted, like studio.html): nothing on the site links here.
+    Archived versions are shown from archive/ through a srcdoc frame with <base> set to the site's folder, so they use today's
+    galleries.json, shapes and photos (their own sample photos are gone). Open one full size with lab.html?frame=<id>.
+  -->
+  <style>
+    :root { --grey: #777; --line: #e6e6e6; --ease: cubic-bezier(.2,.8,.2,1); }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { font-family: sans-serif; color: #111; background: #fff; }
+    a { color: inherit; }
+    main { padding: 0 22px 100px; max-width: 1500px; margin: 0 auto; }
+    header { text-align: center; padding: 52px 0 10px; }
+    .word { display: inline-block; font: 900 clamp(44px, 8vw, 110px)/.82 "Arial Black", "Helvetica Neue", Helvetica, sans-serif;
+      letter-spacing: -.03em; white-space: nowrap; text-decoration: none; }
+    .sub { display: block; margin-top: 1.1em; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; }
+    .intro { max-width: 620px; margin: 30px auto 0; text-align: center; font-size: 12px; line-height: 1.6; color: var(--grey); }
+    section { margin-top: 64px; }
+    h2 { font-size: 11px; font-weight: 400; letter-spacing: .14em; text-transform: uppercase; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+    h2 span { color: var(--grey); letter-spacing: .02em; text-transform: none; margin-left: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px 18px; margin-top: 20px; }
+    .grid.two { grid-template-columns: repeat(2, 1fr); }
+    @media (max-width: 960px) { .grid, .grid.two { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 600px) { .grid, .grid.two { grid-template-columns: 1fr; } }
+    .card { min-width: 0; }
+    .view { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #fafafa; outline: 1px solid var(--line); }
+    .view iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; background: #fff; }
+    .view img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .view .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #aaa; letter-spacing: .1em; text-transform: uppercase; }
+    .meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; align-items: baseline; }
+    .meta h3 { font-size: 13px; font-weight: 400; }
+    .meta a { font-size: 11px; color: var(--grey); white-space: nowrap; text-decoration: none; }
+    .meta a:hover { color: #111; }
+    .card p { margin-top: 3px; font-size: 11px; line-height: 1.55; color: var(--grey); }
+    .tag { display: inline-block; margin-right: 6px; padding: 1px 6px 2px; border: 1px solid currentColor; border-radius: 9px; font-size: 9px;
+      letter-spacing: .08em; text-transform: uppercase; vertical-align: 1px; }
+    .tag.live { color: #0a8a3a; } .tag.variant { color: #b36b00; } .tag.archived { color: #888; } .tag.study { color: #5b5bd6; }
+    .card button { margin-top: 8px; font: inherit; font-size: 11px; padding: 5px 10px; border: 1px solid #111; background: #fff; cursor: pointer; border-radius: 2px; }
+    .card button:hover { background: #111; color: #fff; }
+    .card.wide { grid-column: span 2; }
+    @media (max-width: 600px) { .card.wide { grid-column: auto; } }
+    .files { margin-top: 18px; font-size: 12px; line-height: 2; columns: 2; }
+    .files code { font-size: 11px; } .files span { color: var(--grey); }
+    @media (max-width: 600px) { .files { columns: 1; } }
+    body.frame { overflow: hidden; } body.frame iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+<main id="main" hidden>
+  <header>
+    <a class="word" href="./">TY ART</a><span class="sub">Lab</span>
+    <p class="intro">Everything we've made for Tyler's site, oldest ideas to now. Every window is live: grab and throw the
+      equipment inside it. Windows start when you scroll to them and stop when you scroll away.</p>
+  </header>
+  <div id="sections"></div>
+</main>
+<script>
+/* id → what to show. src: a live address on the site. archive: a saved copy in archive/, shown as it was.
+   query: the address's ?query for an archived copy (frames made from a string have none of their own) */
+const NOW = [
+  { id: 'now', tag: 'live', title: 'The landing, now', src: './',
+    text: 'Glossy candy equipment on pfv5 jelly, Tyler\'s photos scattered as loose prints, the name a hard wall.' },
+  { id: 'work', tag: 'live', title: 'Work', src: './#/work',
+    text: 'The sheet slides up and the equipment squeezes into a band above the galleries.' },
+  { id: 'gallery', tag: 'live', title: 'A gallery: Football', src: './#/g/football',
+    text: 'Rows that keep every photo uncropped. Click a photo for the black viewer.' },
+  { id: 'viewer', tag: 'live', title: 'The viewer', src: './#/g/track-and-field/2',
+    text: 'Swipe or arrow keys between photos, swipe down or Esc to close.' },
+  { id: 'info', tag: 'live', title: 'Info', src: './#/info', text: 'About and contact.' },
+  { id: 'studio', tag: 'live', title: 'Studio (Tyler\'s editor)', src: './studio.html',
+    text: 'Password-protected. On this Mac, "Open preview" lets you try it; nothing is saved. Publishing waits on a GitHub repo.' },
+];
+const ITER = [
+  { id: 'v1', tag: 'archived', title: '1 · The first landing', archive: 'archive/index-2026-12-17-line-landing.html',
+    text: '14 detailed orange line drawings of equipment on the first jelly, with sample photos (now swapped for Tyler\'s).' },
+  { id: 'line', tag: 'variant', title: '2 · Line look, first jelly', src: './?look=line',
+    text: 'Wider particle spacing for speed and simple steering. Shapes could stay slightly bent.' },
+  { id: 'pf', tag: 'variant', title: '3 · pfv5 jelly (prestinartis.com)', src: './?jelly=pf&look=line',
+    text: 'Prestin\'s jelly copied exactly, with chunky bubble shapes built like his letters. Squeeze, slip, and snap back.' },
+  { id: 'wire', tag: 'variant', title: '3b · pfv5, wireframe', src: './?jelly=pf&look=line&wire',
+    text: 'The physics underneath: springs, stroke chains, every particle, the name\'s wall and the floor. Press W to toggle.' },
+  { id: 'real', tag: 'variant', title: '4 · Studio-lit objects', src: './?look=real',
+    text: 'Painted, lit objects drawn through the jelly, so they rotate, squash and stretch with it.' },
+  { id: 'realpf', tag: 'variant', title: '4b · Studio-lit on pfv5', src: './?jelly=pf&look=real', text: 'The same painting over the chunky pfv5 colliders.' },
+  { id: 'basepoint', tag: 'archived', title: '5 · Candy basepoint', archive: 'archive/basepoint-2026-12-17-candy/index.html', query: '?look=candy',
+    swap: [["import('./candy.js')", "import('./archive/basepoint-2026-12-17-candy/candy.js')"]],
+    text: 'The first 3D candy: football and basketball only, squish worked out on the processor. Saved as the fallback point.' },
+  { id: 'six', tag: 'archived', title: '6 · All six pieces, before the prints', archive: 'archive/index-before-scatter.html',
+    text: 'Soccer ball, baseball, bat and spike join; the squish moves to the graphics chip. (Shown with today\'s models.)' },
+  { id: 'prints', tag: 'archived', title: '7 · Loose prints, soft wall', archive: 'archive/index-before-hard-wall.html',
+    text: 'Photos scattered behind the equipment. The name only pushed single particles, so the spike could wrap a letter.' },
+  { id: 'nogl', tag: 'variant', title: 'Fallback: no 3D', src: './?nogl',
+    text: 'What a phone without WebGL sees (or one that drops the 3D): the same jelly in orange strokes.' },
+];
+const KINDS = [['basketball', 'Basketball'], ['football', 'Football (brown)'], ['soccer', 'Soccer ball'], ['baseball', 'Baseball'],
+  ['bat-candy', 'Bat'], ['spike', 'Running spike']];
+const GEAR = [
+  ...KINDS.map(([k, t]) => ({ id: 'only-' + k, tag: 'live', title: t, src: `./?only=${k}`, text: 'Only this piece, as it moves on the landing.' })),
+  { id: 'silver', tag: 'study', title: 'The silver', src: './?only=soccer,baseball,basketball', wide: true, squash: true,
+    text: 'Not a material: it\'s a ball folded through itself. The 3D model turns inside-out, you see its inside, and the gloss reflects like polished metal: white balls go silver, the basketball copper. Frozen mid-fold here.' },
+  { id: 'items', tag: 'study', title: 'New pieces, review page', src: './items.html', text: 'Soccer ball, baseball, bat and spike as first built, side by side.' },
+  { id: 'clay', tag: 'study', title: 'Clay studies', src: './clay.html',
+    text: 'The claymorphism directions: glossy candy (chosen), fuzzy and jelly, puffy matte, soft pastel, pressed against glass.' },
+  { id: 'clay-still', tag: 'study', title: 'Clay studies, still', img: 'archive/clay-review-grid.png', text: 'All eight clay cells.' },
+  { id: 'pressed-still', tag: 'study', title: 'Pressed against glass, still', img: 'archive/clay-review-pressed.png', text: 'Style 5.' },
+  { id: 'items-still', tag: 'study', title: 'New pieces, still', img: 'archive/items-review.png', text: 'The review grid for the new items.' },
+];
+const ALL = [...NOW, ...ITER, ...GEAR];
+
+/* a saved copy, made to run from the site's root: <base href="/"> so its files resolve to today's,
+   and its ?query (look=…) written in, since a frame made from a string has no address of its own */
+async function archived(e){
+  let html = await (await fetch(e.archive, { cache: 'no-store' })).text();
+  // the site's own folder, not "/": on GitHub Pages the site lives at /<repo>/
+  const root = new URL('./', location.href).href;
+  html = html.replace(/<head>/i, `<head><base href="${root}">`);
+  html = html.split('new URLSearchParams(location.search)').join(`new URLSearchParams(${JSON.stringify(e.query || '')})`);
+  for (const [a, b] of e.swap || []) html = html.split(a).join(b);
+  return html;
+}
+
+/* ?frame=<id>: one window, full size */
+const frameId = new URLSearchParams(location.search).get('frame');
+if (frameId) {
+  const e = ALL.find(x => x.id === frameId); document.body.className = 'frame';
+  const f = document.createElement('iframe'); document.body.append(f);
+  if (e?.archive) archived(e).then(h => f.srcdoc = h); else location.replace(e?.src || './');
+} else build();
+
+function build(){
+  const main = document.getElementById('main'); main.hidden = false;
+  const sec = (title, note, list, cls = '') => `<section><h2>${title}<span>${note}</span></h2><div class="grid ${cls}">` +
+    list.map(e => `<div class="card${e.wide ? ' wide' : ''}" data-id="${e.id}">
+      <div class="view">${e.img ? `<img src="${e.img}" alt="" loading="lazy">` : '<div class="wait">Starts when in view</div>'}</div>
+      <div class="meta"><h3><span class="tag ${e.tag}">${e.tag}</span>${e.title}</h3>
+        <a href="${e.img || (e.archive ? `lab.html?frame=${e.id}` : e.src)}" target="_blank" rel="noopener">Open ↗</a></div>
+      <p>${e.text}</p>${e.squash ? '<button type="button" data-squash>Squash again</button>' : ''}</div>`).join('') + `</div></section>`;
+  document.getElementById('sections').innerHTML =
+    sec('The site now', 'what a visitor sees today', NOW) +
+    sec('Landing iterations', 'oldest first; variants still work by address', ITER) +
+    sec('Balls, jelly and the rest', 'each piece alone, plus the studies they came from', GEAR, 'two');
+
+  const fit = v => { const f = v.querySelector('iframe'); if (f) f.style.transform = `scale(${v.clientWidth / 1280})`; };
+  const ro = new ResizeObserver(es => es.forEach(x => fit(x.target)));
+
+  // windows run only while on screen: each one is a whole live page (some with 3D), so far-away ones are unloaded
+  const io = new IntersectionObserver(es => es.forEach(x => {
+    const card = x.target.closest('.card'), e = ALL.find(a => a.id === card.dataset.id), v = x.target;
+    if (e.img) return;
+    if (x.isIntersecting && !v.querySelector('iframe')) {
+      const f = document.createElement('iframe'); f.title = e.title; f.setAttribute('scrolling', 'no');
+      v.append(f); fit(v);
+      if (e.archive) archived(e).then(h => f.srcdoc = h); else f.src = e.src;
+      if (e.squash) f.addEventListener('load', () => whenStill(f, () => squash(f)));
+    } else if (!x.isIntersecting) v.querySelector('iframe')?.remove();
+  }), { rootMargin: '150px 0px' });
+  document.querySelectorAll('.view').forEach(v => { io.observe(v); ro.observe(v); });
+  document.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-squash]'); if (!b) return;
+    const f = b.closest('.card').querySelector('iframe'); if (f) whenStill(f, () => squash(f));
+  });
+}
+
+/* wait until the page's jelly has gone to sleep (nothing moved for half a second), so the squash isn't drawn over */
+function whenStill(f, then){
+  let last = '', same = 0;
+  const t = setInterval(() => {
+    const W = f.contentWindow?.Field?.world; if (!f.isConnected) return clearInterval(t); if (!W) return;
+    const now = W.nodes.map(n => (n.x | 0) + ',' + (n.y | 0)).join(';');
+    same = now === last ? same + 1 : 0; last = now;
+    if (same >= 3) { clearInterval(t); setTimeout(then, 200); }
+  }, 200);
+}
+/* the silver: fold every ball through itself (squashed AND mirrored top to bottom) and draw that one frame. A folded
+   ball turns inside-out: the model mirrors, its inside shows, and the gloss reflects like metal (white → silver,
+   orange → copper). The jelly would spring back, so it isn't woken */
+function squash(f){
+  const w = f.contentWindow, F = w?.Field; if (!F?.world || !F.painter) return;
+  F.world.glyphs.forEach((g, i) => { // from the rest shape every time, so pressing again doesn't stack
+    const k = [-.22, -.3, -.4][i % 3], mx = g.nodes.reduce((a, n) => a + n.ox, 0) / g.nodes.length, my = g.nodes.reduce((a, n) => a + n.oy, 0) / g.nodes.length;
+    for (const n of g.nodes) { n.x = g.cx + (n.ox - mx) * 1.25; n.y = g.cy + (n.oy - my) * k; n._animX = n._animY = null; }
+  });
+  F.painter.paint(F.world, w.innerWidth, w.innerHeight, Math.min(w.devicePixelRatio || 1, 2));
+}
+</script>
+</body>
+</html>
