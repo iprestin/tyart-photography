@@ -257,10 +257,124 @@ const SPIKE = {
   pegMat: { params: { color: '#d6dae0', metalness: .9, roughness: .25, clearcoat: .3, clearcoatRoughness: .2 }, groove: ['#000000', 0, 0], rim: ['#ffffff', .12] },
 };
 
+/* ═══ more gear (2026-12-22): volleyball, tennis ball, hockey puck, traffic cone, stopwatch ═══ */
+
+/* a lathe along x: a drawn cross-section [[x, r], ...] from one pole (r 0) round to the other (r 0), resampled by
+   arc length into NU rings of NV points, so flat ends (a puck's face, a dial) get rings of their own and can carry
+   patterns. attr(x, r, angle, u) → { groove, panel }, u = 0..1 along the outline */
+function lathe(THREE, prof, NU, NV, attr) {
+  const S = [[prof[0][0], prof[0][1], 0]]; let L = 0;
+  for (let i = 1; i < prof.length; i++) { L += Math.hypot(prof[i][0] - prof[i - 1][0], prof[i][1] - prof[i - 1][1]); S.push([prof[i][0], prof[i][1], L]); }
+  const rings = [], meta = [];
+  for (let i = 1; i <= NU; i++) {
+    const s = L * i / (NU + 1); let k = 1; while (S[k][2] < s) k++;
+    const f = (s - S[k - 1][2]) / ((S[k][2] - S[k - 1][2]) || 1), x = S[k - 1][0] + f * (S[k][0] - S[k - 1][0]), r = S[k - 1][1] + f * (S[k][1] - S[k - 1][1]);
+    const ring = []; for (let j = 0; j < NV; j++) { const a = j / NV * Math.PI * 2; ring.push([x, r * Math.cos(a), r * Math.sin(a)]); }
+    rings.push(ring); meta.push([x, r, s / L]);
+  }
+  const at = (i, j) => attr(meta[i][0], meta[i][1], j / NV * Math.PI * 2, meta[i][2]);
+  const ends = [attr(prof[0][0], 0, 0, 0), attr(prof[prof.length - 1][0], 0, 0, 1)];
+  return ringMesh(THREE, rings, [prof[0][0], 0, 0], [prof[prof.length - 1][0], 0, 0], (i, j) => { const a = at(i, j); return { groove: a.groove || 0, panel: a.panel || 0 }; },
+    ends.map(a => ({ groove: a.groove || 0, panel: a.panel || 0 })));
+}
+/* a rounded slab's outline for lathe: radius R, half-thickness H, edge roundness e */
+function roundedSlab(R, H, e, n = 12) { // back centre → back face → rounded edge → side → rounded edge → front face → front centre
+  const p = [[-H, 0]];
+  for (let i = 0; i <= n; i++) { const t = Math.PI - i / n * Math.PI / 2; p.push([-H + e + e * Math.cos(t), R - e + e * Math.sin(t)]); } // (−H, R−e) → (−H+e, R)
+  for (let i = 0; i <= n; i++) { const t = Math.PI / 2 - i / n * Math.PI / 2; p.push([H - e + e * Math.cos(t), R - e + e * Math.sin(t)]); }  // (H−e, R) → (H, R−e)
+  p.push([H, 0]);
+  return p;
+}
+
+/* ── volleyball: a cube's six faces pushed onto the sphere, three strips on each, the strips turning from face to
+   face as on a real ball. Butter yellow with blue middle strips ── */
+function volleyball(THREE, { mergeVertices }) {
+  const fn = v => {
+    const c = [v.x, v.y, v.z], ab = c.map(Math.abs), a = ab.indexOf(Math.max(...ab)), m = ab[a];
+    const others = [0, 1, 2].filter(k => k !== a), dFace = (m - Math.max(ab[others[0]], ab[others[1]])) * 1.15; // to the face's edge
+    const s = c[(a + 1) % 3] / m;                                                          // across the strips, −1..1
+    const dStrip = Math.abs(Math.abs(s) - 1 / 3) * m * .9;
+    const d = Math.min(dFace, dStrip);
+    return { groove: profile(d, .045), panel: clamp01(.5 + (1 / 3 - Math.abs(s)) * m / .02), dist: d };
+  };
+  const geo = seamSphere(THREE, mergeVertices, 26, { depth: .035, bulge: .02, puffW: .12 }, fn);
+  return [{ geo, mat: {
+    params: { color: '#ffd23f', roughness: .28, clearcoat: .8, clearcoatRoughness: .15, sheen: .4, sheenColor: '#fff4c0', sheenRoughness: .4 },
+    groove: ['#c79400', .5, .12], rim: ['#fff0a0', .3], panel: '#3d6cf5' } }];
+}
+
+/* ── tennis ball: optic yellow felt (fine micro-bumps) and the white rubber seam (the baseball's curve) ── */
+function tennis(THREE, { mergeVertices }) {
+  const seam = baseballSeam(THREE, 360);
+  const geo = seamSphere(THREE, mergeVertices, 22, { depth: .02, bulge: .01, puffW: .2 }, v => {
+    let m = -1; for (const q of seam) m = Math.max(m, v.dot(q)); const d = Math.acos(Math.min(1, m));
+    return { groove: profile(d, .045), panel: clamp01(.5 + (.028 - d) / .008), dist: d }; });
+  return [{ geo, mat: {
+    params: { color: '#d8ef3c', roughness: .55, clearcoat: .35, clearcoatRoughness: .4, sheen: 1, sheenColor: '#f6ffb0', sheenRoughness: .6 },
+    groove: ['#a3b81a', .4, .08], rim: ['#f2ff9a', .3], micro: [1, 70, .2], panel: '#fbfbf2' } }];
+}
+
+/* ── hockey puck: a rounded black disc, seen a little from above, with a knurled band round its side ── */
+function puck(THREE) {
+  const R = 1, H = .34, e = .07;
+  const geo = lathe(THREE, roundedSlab(R, H, e), 70, 72, (x, r) => {
+    const side = r > R - .02 && Math.abs(x) < H - e;
+    return { groove: side ? .5 * profile(Math.abs(x), H * .55) : 0,                        // a soft knurled band round the side
+             panel: Math.abs(x) > H - .01 ? clamp01(.5 + (r - .62) / .02) : 0 };            // a faint ring printed on each face
+  });
+  return [{ geo, mat: {
+    params: { color: '#2b2c33', roughness: .3, clearcoat: .9, clearcoatRoughness: .12, sheen: .3, sheenColor: '#8890a8', sheenRoughness: .4 },
+    groove: ['#0c0c10', .6, .1], rim: ['#7d86a6', .35], panel: '#3a3c46' } }];
+}
+
+/* ── traffic cone: an orange cone with a white reflective band, on a round foot ── */
+function cone(THREE, { mergeGeometries }) {
+  const body = lathe(THREE, [[-.86, 0], [-.86, .62], [-.8, .6], [.82, .13], [.9, .1], [.96, .06], [1, 0]], 90, 64, (x, r) => ({
+    groove: Math.max(profile(Math.abs(x - .08), .035), profile(Math.abs(x - .42), .035)) * (r > .05 ? 1 : 0),
+    panel: clamp01(.5 + Math.min(x - .08, .42 - x) / .012) }));
+  const foot = lathe(THREE, roundedSlab(.92, .07, .045).map(([x, r]) => [x - .93, r]), 40, 64, () => ({ groove: 0, panel: 0 }));
+  return [
+    { geo: body, mat: { params: { color: '#ff6a1f', roughness: .26, clearcoat: .9, clearcoatRoughness: .12, sheen: .4, sheenColor: '#ffc09a', sheenRoughness: .4 },
+      groove: ['#c84206', .55, .12], rim: ['#ffb68a', .35], panel: '#fbfbf7' } },
+    { geo: foot, mat: { params: { color: '#e5520f', roughness: .3, clearcoat: .8, clearcoatRoughness: .15, sheen: .3, sheenColor: '#ffb08a', sheenRoughness: .4 },
+      groove: ['#a33a06', .5, .1], rim: ['#ffa070', .3] } },
+  ];
+}
+
+/* ── stopwatch: a puffy teal case, a white dial with twelve ticks and two hands, a crown and button on top ── */
+function stopwatch(THREE, { mergeGeometries }) {
+  const R = 1, H = .3;
+  const body = lathe(THREE, roundedSlab(R, H, .2), 90, 96, (x, r, a) => {
+    if (x < H - .02) return { groove: 0, panel: 0 };                   // back and side: plain case
+    const face = clamp01(.5 + (.78 - r) / .015);                       // the dial
+    const ring = profile(Math.abs(r - .8), .03);
+    const at = k => { let d = Math.abs(((a - k) % (Math.PI * 2) + Math.PI * 3) % (Math.PI * 2) - Math.PI); return d; };
+    let tick = 0; for (let k = 0; k < 12; k++) tick = Math.max(tick, profile(at(k * Math.PI / 6) * r, .025) * (r > .6 && r < .74 ? 1 : 0));
+    const hand = Math.max(profile(at(Math.PI / 2) * r, .03) * (r < .6 ? 1 : 0), profile(at(-Math.PI / 6) * r, .03) * (r < .42 ? 1 : 0));
+    return { groove: Math.max(ring, tick, hand), panel: face };
+  });
+  // the crown: a short stem and a round button on the case's top (built along x, then stood up along y)
+  const up = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); p.setXYZ(i, z, x, y); } return g; };
+  const stem = up(lathe(THREE, [[.9, 0], [.9, .13], [1.12, .13], [1.12, 0]], 16, 32, () => ({ groove: 0, panel: 0 })));
+  const button = up(lathe(THREE, roundedSlab(.2, .08, .06).map(([x, r]) => [x + 1.2, r]), 24, 40, () => ({ groove: 0, panel: 0 })));
+  const crown = mergeGeometries([stem, button]);
+  return [
+    { geo: body, mat: { params: { color: '#1fb5a5', roughness: .26, clearcoat: .9, clearcoatRoughness: .12, sheen: .4, sheenColor: '#b5fff3', sheenRoughness: .4 },
+      groove: ['#16485a', .75, .1], rim: ['#9ff5e8', .35], panel: '#fbfbf7' } },
+    { geo: crown, mat: { params: { color: '#d6dae0', metalness: .9, roughness: .25, clearcoat: .3, clearcoatRoughness: .2 }, groove: ['#000000', 0, 0], rim: ['#ffffff', .12] } },
+  ];
+}
+
 /* vertex counts, all parts together (budget 8,000): soccer 7,292 · baseball 7,932 · bat 4,226 · spike 7,508 */
 export const ITEMS = {
   soccer:   { scale: .95, turn: [.35, -.4, .1], build: soccer },                 // 7,292 vertices
   baseball: { scale: .55, turn: [.5, -.6, .2], build: baseball },               // 3,612 ball + 4,320 stitches = 7,932
   bat:      { scale: 1.6, turn: [.6, -.32, 0], build: bat },                     // 4,226 vertices
   spike:    { scale: 1.15, turn: [.38, -.4, 0], build: (T, u) => shoe(T, u, SPIKE) }, // body 104 × 68 + 2 = 7,074, pins 7 × 62 = 434: 7,508
+  // more gear (2026-12-22). Lathed pieces are built along x; turn stands them up (z ¼ turn) and tips them to the viewer
+  volleyball: { scale: .95, turn: [.4, -.5, .2], build: volleyball },
+  tennis:     { scale: .45, turn: [.5, .35, .1], build: tennis },
+  puck:       { scale: .55, turn: [.28, 0, Math.PI / 2], build: puck },
+  cone:       { scale: 1.05, turn: [.22, 0, Math.PI / 2], build: cone },
+  stopwatch:  { scale: .62, turn: [.18, -Math.PI / 2 + .3, 0], build: stopwatch },
 };

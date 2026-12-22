@@ -33,7 +33,10 @@
     .card { min-width: 0; }
     .view { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: #fafafa; outline: 1px solid var(--line); }
     .view iframe { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; border: 0; transform-origin: 0 0; background: #fff; }
+    .card.phone .view { aspect-ratio: auto; height: 0; padding-bottom: 0; } /* sized in JS: a 390 × 844 phone, full card height */
+    .card.phone .view iframe { width: 390px; height: 844px; }
     .view img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .view:has(iframe) .wait { display: none; }
     .view .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11px; color: #aaa; letter-spacing: .1em; text-transform: uppercase; }
     .meta { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; align-items: baseline; }
     .meta h3 { font-size: 13px; font-weight: 400; }
@@ -67,16 +70,20 @@
    query: the address's ?query for an archived copy (frames made from a string have none of their own) */
 const NOW = [
   { id: 'now', tag: 'live', title: 'The landing, now', src: './',
-    text: 'Glossy candy equipment on pfv5 jelly, Tyler\'s photos scattered as loose prints, the name a hard wall.' },
+    text: 'Glossy candy equipment on pfv5 jelly, eleven kinds now, a random mix each visit. No photos (Tyler\'s call). The name is a hard wall.' },
+  { id: 'phone', tag: 'live', title: 'The landing on a phone', src: './', phone: true,
+    text: 'No wall on phones: the equipment passes over the name instead of being squeezed round it.' },
   { id: 'work', tag: 'live', title: 'Work', src: './#/work',
     text: 'The sheet slides up and the equipment squeezes into a band above the galleries.' },
   { id: 'gallery', tag: 'live', title: 'A gallery: Football', src: './#/g/football',
     text: 'Rows that keep every photo uncropped. Click a photo for the black viewer.' },
+  { id: 'work-framing', tag: 'live', title: 'Smart framing on the covers', src: './#/work',
+    text: 'Covers crop to 4:3 around each photo\'s focus point: found automatically (the sharp subject, heads kept in), or set by Tyler in the Studio.' },
   { id: 'viewer', tag: 'live', title: 'The viewer', src: './#/g/track-and-field/2',
     text: 'Swipe or arrow keys between photos, swipe down or Esc to close.' },
   { id: 'info', tag: 'live', title: 'Info', src: './#/info', text: 'About and contact.' },
   { id: 'studio', tag: 'live', title: 'Studio (Tyler\'s editor)', src: './studio.html',
-    text: 'Password-protected. On this Mac, "Open preview" lets you try it; nothing is saved. Publishing waits on a GitHub repo.' },
+    text: 'Password-protected, publishes to GitHub. Each photo has a Frame button: tap the subject and see the cover crop live.' },
 ];
 const ITER = [
   { id: 'v1', tag: 'archived', title: '1 · The first landing', archive: 'archive/index-2026-12-17-line-landing.html',
@@ -97,11 +104,16 @@ const ITER = [
     text: 'Soccer ball, baseball, bat and spike join; the squish moves to the graphics chip. (Shown with today\'s models.)' },
   { id: 'prints', tag: 'archived', title: '7 · Loose prints, soft wall', archive: 'archive/index-before-hard-wall.html',
     text: 'Photos scattered behind the equipment. The name only pushed single particles, so the spike could wrap a letter.' },
+  { id: 'prints-now', tag: 'variant', title: '8 · Loose prints, hard wall (?prints)', src: './?prints',
+    text: 'The photos-behind-the-equipment version with every fix. Tyler passed on it, so it moved off the main page.' },
+  { id: 'gear', tag: 'variant', title: '9 · More gear', src: './?only=volleyball,tennis-ball,puck,cone,stopwatch',
+    text: 'Volleyball, tennis ball, hockey puck, traffic cone and stopwatch join the mix: eleven kinds in all.' },
   { id: 'nogl', tag: 'variant', title: 'Fallback: no 3D', src: './?nogl',
     text: 'What a phone without WebGL sees (or one that drops the 3D): the same jelly in orange strokes.' },
 ];
 const KINDS = [['basketball', 'Basketball'], ['football', 'Football (brown)'], ['soccer', 'Soccer ball'], ['baseball', 'Baseball'],
-  ['bat-candy', 'Bat'], ['spike', 'Running spike']];
+  ['bat-candy', 'Bat'], ['spike', 'Running spike'], ['volleyball', 'Volleyball'], ['tennis-ball', 'Tennis ball'],
+  ['puck', 'Hockey puck'], ['cone', 'Traffic cone'], ['stopwatch', 'Stopwatch']];
 const GEAR = [
   ...KINDS.map(([k, t]) => ({ id: 'only-' + k, tag: 'live', title: t, src: `./?only=${k}`, text: 'Only this piece, as it moves on the landing.' })),
   { id: 'silver', tag: 'study', title: 'The silver', src: './?only=soccer,baseball,basketball', wide: true, squash: true,
@@ -138,7 +150,7 @@ if (frameId) {
 function build(){
   const main = document.getElementById('main'); main.hidden = false;
   const sec = (title, note, list, cls = '') => `<section><h2>${title}<span>${note}</span></h2><div class="grid ${cls}">` +
-    list.map(e => `<div class="card${e.wide ? ' wide' : ''}" data-id="${e.id}">
+    list.map(e => `<div class="card${e.wide ? ' wide' : ''}${e.phone ? ' phone' : ''}" data-id="${e.id}">
       <div class="view">${e.img ? `<img src="${e.img}" alt="" loading="lazy">` : '<div class="wait">Starts when in view</div>'}</div>
       <div class="meta"><h3><span class="tag ${e.tag}">${e.tag}</span>${e.title}</h3>
         <a href="${e.img || (e.archive ? `lab.html?frame=${e.id}` : e.src)}" target="_blank" rel="noopener">Open ↗</a></div>
@@ -148,7 +160,13 @@ function build(){
     sec('Landing iterations', 'oldest first; variants still work by address', ITER) +
     sec('Balls, jelly and the rest', 'each piece alone, plus the studies they came from', GEAR, 'two');
 
-  const fit = v => { const f = v.querySelector('iframe'); if (f) f.style.transform = `scale(${v.clientWidth / 1280})`; };
+  // desktop windows: 1280 × 800 scaled to the card. Phone windows: 390 × 844 scaled to the card's height, centred
+  const fit = v => {
+    const phone = v.closest('.card').classList.contains('phone'), f = v.querySelector('iframe');
+    if (phone) { const h = v.parentElement.parentElement.querySelector('.card:not(.phone) .view')?.clientHeight || 300;
+      v.style.height = h + 'px'; if (f) { const k = h / 844; f.style.transform = `scale(${k})`; f.style.left = (v.clientWidth - 390 * k) / 2 + 'px'; } return; }
+    if (f) f.style.transform = `scale(${v.clientWidth / 1280})`;
+  };
   const ro = new ResizeObserver(es => es.forEach(x => fit(x.target)));
 
   // windows run only while on screen: each one is a whole live page (some with 3D), so far-away ones are unloaded

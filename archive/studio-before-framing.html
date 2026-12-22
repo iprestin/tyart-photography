@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<!-- Ty Art Photography: the Studio, Tyler's editor. Unlisted (#/studio on the site sends people here). -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>Studio · TY ART PHOTOGRAPHY</title>
+  <style>
+    :root { color-scheme: light; --ink: #FF4F00; --grey: #777; --line: #e6e3dc; --soft: #f4f2ee; --ease: cubic-bezier(.2,.8,.2,1); }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    body { font: 13px/1.5 sans-serif; color: #111; background: #fff; min-height: 100vh; }
+    a { color: inherit; text-decoration: none; }
+    button, input, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+    button { background: none; border: 0; cursor: pointer; }
+    [hidden] { display: none !important; }
+    .label { font-size: 11px; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; }
+    .quiet { color: var(--grey); font-size: 11px; letter-spacing: .04em; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid #111; padding: 10px 14px; font-size: 11px;
+      letter-spacing: .06em; text-transform: uppercase; cursor: pointer; white-space: nowrap; }
+    .btn.ink { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .link { color: var(--grey); font-size: 11px; letter-spacing: .04em; text-decoration: underline; text-underline-offset: 3px; }
+    input[type=text], input[type=password], input[type=email], textarea { width: 100%; border: 0; border-bottom: 1px solid var(--line);
+      padding: 8px 0; background: none; outline: none; border-radius: 0; }
+    input:focus, textarea:focus { border-color: #111; }
+    textarea { resize: vertical; min-height: 2.6em; display: block; }
+    .field { display: block; margin-top: 18px; }
+    .field > span { display: block; }
+    .mark { font: 900 30px/.85 "Arial Black", "Helvetica Neue", Helvetica, sans-serif; letter-spacing: -.03em; color: var(--ink); }
+
+    /* sign-in */
+    #gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+    .card { width: 100%; max-width: 420px; padding: 44px 40px; box-shadow: 0 8px 40px rgba(0,0,0,.12); background: #fff; }
+    @media (max-width: 480px) { .card { padding: 34px 22px; box-shadow: none; } }
+    .card .mark { margin-bottom: 6px; }
+    .card form { margin-top: 26px; display: grid; gap: 16px; }
+    .msg { min-height: 1.5em; font-size: 12px; color: #b00; }
+    .or { margin-top: 26px; padding-top: 20px; border-top: 1px solid var(--line); display: grid; gap: 12px; justify-items: start; }
+    details summary { cursor: pointer; }
+    #setup-out { font: 11px/1.4 monospace; height: 7em; }
+
+    /* the editor */
+    .bar { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line); padding: calc(12px + env(safe-area-inset-top, 0px)) 22px 12px;
+      display: grid; grid-template-columns: 1fr auto; gap: 10px 16px; align-items: center; }
+    .bar .who { display: flex; align-items: baseline; gap: 10px; }
+    .bar .mark { font-size: 20px; white-space: nowrap; }
+    @media (max-width: 480px) { #status:not(.dirty) { display: none; } #status { font-size: 10px; text-align: right; } .tabs { gap: 16px; } }
+    .bar .acts { display: flex; align-items: center; gap: 14px; }
+    .tabs { grid-column: 1 / -1; display: flex; gap: 22px; }
+    .tabs a { font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--grey); padding: 4px 0; border-bottom: 1px solid transparent; }
+    .tabs a.on { color: #111; border-color: #111; }
+    #status { font-size: 11px; letter-spacing: .04em; color: var(--grey); }
+    #status.dirty { color: var(--ink); }
+    .ribbon { background: var(--soft); padding: 8px 22px; font-size: 11px; letter-spacing: .04em; color: #555; }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 22px calc(90px + env(safe-area-inset-bottom, 0px)); }
+    @media (max-width: 543px) { .bar, main { padding-left: 14px; padding-right: 14px; } .ribbon { padding: 8px 14px; } }
+    .head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+
+    /* galleries list */
+    .gals { list-style: none; display: grid; gap: 10px; }
+    .gal { display: grid; grid-template-columns: auto 76px 1fr auto; align-items: center; gap: 14px; padding: 10px 12px 10px 4px;
+      border: 1px solid var(--line); background: #fff; }
+    .g-thumb { width: 76px; aspect-ratio: 4 / 3; background: var(--soft); overflow: hidden; display: block; }
+    .g-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .g-txt { display: grid; }
+    .g-txt b { font-weight: normal; font-size: 14px; }
+    .arrows { display: flex; gap: 2px; }
+    .arrows button { width: 34px; height: 34px; color: var(--grey); }
+    .arrows button:disabled { opacity: .25; }
+    .handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; color: #aaa; font-size: 18px; line-height: 1;
+      width: 34px; height: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .lifted { opacity: .25; }
+    .ghost { position: fixed; z-index: 50; pointer-events: none; box-shadow: 0 16px 40px rgba(0,0,0,.22); transform: scale(1.03) rotate(-1deg);
+      background: #fff; list-style: none; }
+
+    /* one gallery */
+    .back { display: inline-block; margin-bottom: 14px; }
+    .title-in { font-size: 22px !important; }
+    .drop { margin: 24px 0 22px; border: 1px dashed #c9c4b8; padding: 22px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center;
+      transition: background .2s, border-color .2s; }
+    .drop.over { background: #fff3ec; border-color: var(--ink); }
+    .photos { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 18px 14px; }
+    @media (max-width: 543px) { .photos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 10px; } }
+    .tile { display: grid; gap: 6px; background: #fff; }
+    .t-img { position: relative; aspect-ratio: 1; background: var(--soft); overflow: hidden; }
+    .t-img img { width: 100%; height: 100%; object-fit: cover; display: block; -webkit-user-drag: none; }
+    .t-img .handle { position: absolute; left: 4px; top: 4px; background: rgba(255,255,255,.9); color: #333; border-radius: 2px; width: 34px; height: 34px; }
+    .t-img .n { position: absolute; left: 8px; bottom: 6px; color: #fff; font-size: 11px; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+    .t-img .x, .t-img .cover { position: absolute; top: 4px; background: rgba(255,255,255,.9); border-radius: 2px; height: 34px; font-size: 11px; letter-spacing: .04em; }
+    .t-img .x { right: 4px; width: 34px; font-size: 16px; }
+    .t-img .cover { right: 42px; padding: 0 8px; color: #555; }
+    .t-img .cover.on { background: var(--ink); color: #fff; }
+    .t-img .new { position: absolute; right: 8px; bottom: 6px; background: var(--ink); color: #fff; font-size: 10px; letter-spacing: .06em; padding: 1px 5px; text-transform: uppercase; }
+    .tile textarea { font-size: 12px; min-height: 2.4em; }
+    .tile.pending .t-img { display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; }
+    .tile.pending .t-img::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: var(--p, 0%); background: var(--ink); transition: width .2s; }
+    .tile.failed .t-img { background: #fde8e8; color: #900; }
+    .danger { margin-top: 40px; color: #b00; font-size: 11px; letter-spacing: .04em; text-decoration: underline; text-underline-offset: 3px; }
+    .empty { padding: 30px 0; color: var(--grey); }
+
+    /* site text */
+    .site-form { max-width: 560px; }
+    .site-form .field:first-child { margin-top: 0; }
+    .row-ink { display: flex; align-items: center; gap: 12px; }
+    .row-ink input[type=color] { width: 44px; height: 32px; border: 1px solid var(--line); background: none; padding: 2px; }
+
+    /* publish sheet, toast */
+    .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .overlay .card { max-height: 88vh; overflow: auto; }
+    .changes { list-style: none; margin: 16px 0 20px; display: grid; gap: 4px; font-size: 12px; }
+    .changes li::before { content: "· "; color: var(--grey); }
+    .sheet-acts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    #toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%) translateY(140%);
+      z-index: 60; background: #111; color: #fff; padding: 12px 16px; font-size: 12px; display: flex; gap: 16px; align-items: center;
+      transition: transform .3s var(--ease), visibility 0s .3s; max-width: calc(100vw - 28px); visibility: hidden; }
+    #toast.show { transform: translateX(-50%); visibility: visible; transition: transform .3s var(--ease); }
+    #toast button { color: var(--ink); text-transform: uppercase; font-size: 11px; letter-spacing: .06em; }
+  </style>
+</head>
+<body>
+
+  <!-- sign in -->
+  <section id="gate">
+    <div class="card">
+      <div class="mark">TY ART</div>
+      <h1 class="label">Studio</h1>
+      <form id="signin" autocomplete="on">
+        <input type="text" name="username" value="tyler" autocomplete="username" hidden>
+        <label class="field" style="margin:0"><span class="quiet">Password</span>
+          <input type="password" id="pw" autocomplete="current-password" required></label>
+        <button class="btn ink" type="submit" id="signin-btn">Sign in</button>
+        <p class="msg" id="gate-msg" role="alert"></p>
+      </form>
+      <div class="or" id="local-tools" hidden>
+        <p class="quiet" id="local-note"></p>
+        <button class="btn" type="button" id="preview-btn">Open preview (nothing is saved)</button>
+        <details>
+          <summary class="link">Connect GitHub (Prestin, once)</summary>
+          <form id="setup" style="margin-top:6px">
+            <p class="quiet">Make a fine-grained token for the site repo only, with Contents: read and write. It's encrypted with
+              Tyler's password here in the browser. Paste the line it makes into studio.html where it says <code>CONNECT</code>.</p>
+            <label class="field"><span class="quiet">Owner / repo / branch</span>
+              <input type="text" id="setup-repo" placeholder="owner/repo/main" autocomplete="off"></label>
+            <label class="field"><span class="quiet">Token</span><input type="password" id="setup-token" autocomplete="off"></label>
+            <label class="field"><span class="quiet">Tyler's password (make it long)</span><input type="password" id="setup-pw" autocomplete="new-password"></label>
+            <button class="btn" type="submit">Make the CONNECT line</button>
+            <textarea id="setup-out" readonly hidden></textarea>
+          </form>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- the editor -->
+  <section id="app" hidden>
+    <header class="bar">
+      <div class="who"><a class="mark" href="index.html" title="View the site">TY ART</a><span class="label">Studio</span></div>
+      <div class="acts"><span id="status"></span><button class="btn ink" id="publish-btn" disabled>Publish</button></div>
+      <nav class="tabs"><a href="#/" data-tab="gals">Galleries</a><a href="#/site" data-tab="site">About &amp; contact</a>
+        <a href="index.html" target="_blank" rel="noopener">View site ↗</a><a href="#" id="lock">Lock</a></nav>
+    </header>
+    <p class="ribbon" id="ribbon" hidden></p>
+    <main id="main"></main>
+  </section>
+
+  <div class="overlay" id="sheet" hidden><div class="card" id="sheet-card"></div></div>
+  <div id="toast" role="status"><span></span><button hidden>Undo</button></div>
+
+<script>
+/* testing on a phone over the local network: script errors show in a red bar (never on the live site) */
+if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
+  const bar = m => { const d = document.createElement('div'); d.textContent = m;
+    d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#c00;color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:6px;white-space:pre-wrap';
+    d.onclick = () => d.remove(); document.body.append(d); };
+  addEventListener('error', e => bar(`${e.message}\n${(e.filename || '').split('/').pop()}:${e.lineno}:${e.colno}`));
+  addEventListener('unhandledrejection', e => bar('promise: ' + (e.reason?.message || e.reason)));
+}
+</script>
+<script>
+/* ═══════════════════════════════════════════════════════════════════════════
+   THE STUDIO: Tyler adds, orders and captions photos, edits the About text, then
+   publishes. Publishing is one commit to the site's GitHub repo: galleries.json, the
+   new image files, and deletions.
+
+   Sign-in: CONNECT holds a GitHub token encrypted with Tyler's password (PBKDF2-SHA256,
+   310k rounds, then AES-GCM). The password decrypts it in the browser; nothing else is
+   checked. Until CONNECT is set, the Studio only opens in preview mode on localhost/LAN:
+   everything works except Publish, which shows what it would commit.
+
+   Uploads never leave his device as originals: each photo is decoded (rotation applied),
+   redrawn on a canvas (a canvas carries no EXIF, GPS or XMP), resized to 800/1600/2400
+   (never upscaled), encoded as WebP q.80 + JPEG q.82, and every file is checked the way
+   tools/process.py checks its own before it's accepted. Safari can't encode WebP: those
+   photos get JPEG only and "fmt": ["jpg"] in galleries.json, which the site respects.
+   ═══════════════════════════════════════════════════════════════════════════ */
+(() => {
+  'use strict';
+  const CONNECT = {"owner":"iprestin","repo":"tyart-photography","branch":"main","salt":"aPMZiceW/DfqMoF2FgmRdA==","iv":"FJ5RaNOfeE56AW7H","data":"fI7FGzwpMZ6kBG/i3YbyQTVFVUI/WJK8S8j5chd0kziXJ4M/QEcuegn7ayPW8as8GK9BBq+eCwvr0WrOLLfTrZtTGkA6QVp+l8Z4ulfpZXa2IrYE/mqgX9ukJeFbr+ZFfGsodZJDbeJ11IT3XA=="}; // made by "Connect GitHub" on localhost (the token, locked with Tyler's password)
+
+  const LOCAL = /^(localhost|127\.|10\.|192\.168\.|\[::1\]$)/.test(location.hostname);
+  const WIDTHS = [800, 1600, 2400];
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
+  const slugify = s => String(s).toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+  const main = $('#main');
+
+  let token = null, preview = false;
+  let base = null;   // galleries.json as loaded (what's live)
+  let draft = null;  // the working copy; photo fields starting with _ never get saved
+  let busy = 0;      // photos still being prepared
+
+  /* ── sign-in ── */
+  const b64 = { to: u => btoa(String.fromCharCode(...new Uint8Array(u))), from: s => Uint8Array.from(atob(s), c => c.charCodeAt(0)) };
+  async function keyFrom(pw, salt){
+    const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  }
+  const gateMsg = $('#gate-msg');
+  if (LOCAL) {
+    $('#local-tools').hidden = false;
+    $('#local-note').textContent = CONNECT ? 'Testing on this computer.' : 'Not connected to GitHub yet, so Publish can\'t save. You can still try everything:';
+  }
+  if (!CONNECT && !LOCAL) gateMsg.textContent = 'The Studio isn\'t set up yet.';
+  $('#signin').addEventListener('submit', async e => {
+    e.preventDefault();
+    gateMsg.textContent = '';
+    if (!CONNECT) { gateMsg.textContent = LOCAL ? 'Not connected to GitHub yet. Use the preview below.' : 'The Studio isn\'t set up yet.'; return; }
+    if (!crypto.subtle) { gateMsg.textContent = 'This browser can\'t sign in here (it needs https).'; return; }
+    const btn = $('#signin-btn'); btn.disabled = true; btn.textContent = 'Checking…';
+    try {
+      const key = await keyFrom($('#pw').value, b64.from(CONNECT.salt));
+      token = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64.from(CONNECT.iv) }, key, b64.from(CONNECT.data)));
+    } catch { gateMsg.textContent = 'Wrong password.'; btn.disabled = false; btn.textContent = 'Sign in'; return; }
+    try { await gh(''); await open(); }
+    catch (err) { token = null; gateMsg.textContent = 'Signed in, but GitHub said no: ' + err.message; }
+    btn.disabled = false; btn.textContent = 'Sign in';
+  });
+  $('#preview-btn').addEventListener('click', () => { preview = true; open(); });
+  $('#setup').addEventListener('submit', async e => {
+    e.preventDefault();
+    const [owner, repo, branch = 'main'] = $('#setup-repo').value.trim().split('/');
+    const pw = $('#setup-pw').value, tok = $('#setup-token').value.trim(), out = $('#setup-out');
+    if (!owner || !repo || !tok || pw.length < 10) { out.hidden = false; out.value = 'Fill in owner/repo, the token, and a password of 10+ characters.'; return; }
+    const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await keyFrom(pw, salt), new TextEncoder().encode(tok));
+    out.hidden = false;
+    out.value = `const CONNECT = ${JSON.stringify({ owner, repo, branch, salt: b64.to(salt), iv: b64.to(iv), data: b64.to(data) })};`;
+    $('#setup-token').value = ''; $('#setup-pw').value = '';
+  });
+  $('#lock').addEventListener('click', e => { e.preventDefault(); if (dirty() && !sure('lock')) return; location.reload(); });
+
+  /* ── GitHub ── */
+  async function gh(path, opt = {}){
+    const r = await fetch(`https://api.github.com/repos/${CONNECT.owner}/${CONNECT.repo}${path}`, { ...opt,
+      headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28',
+        ...(opt.body ? { 'Content-Type': 'application/json' } : {}) } });
+    if (!r.ok) throw new Error(`${r.status} ${(await r.json().catch(() => ({}))).message || r.statusText}`);
+    return r.status === 204 ? null : r.json();
+  }
+  async function remoteJSON(){
+    const f = await gh(`/contents/galleries.json?ref=${encodeURIComponent(CONNECT.branch)}`);
+    return JSON.parse(new TextDecoder().decode(b64.from(f.content.replace(/\s/g, ''))));
+  }
+
+  /* ── load ── */
+  async function open(){
+    base = preview ? await (await fetch('galleries.json', { cache: 'no-cache' })).json() : await remoteJSON();
+    draft = structuredClone(base);
+    $('#gate').hidden = true; $('#app').hidden = false;
+    const rb = $('#ribbon');
+    rb.hidden = !preview;
+    rb.textContent = 'Preview: try anything. Publish shows what it would save, but nothing is saved, and a reload starts over.';
+    route();
+  }
+  addEventListener('hashchange', route);
+  addEventListener('beforeunload', e => { if (dirty() || busy) { e.preventDefault(); e.returnValue = ''; } });
+
+  /* what gets saved: the draft without the _ fields */
+  const clean = d => JSON.parse(JSON.stringify(d, (k, v) => k[0] === '_' ? undefined : v));
+  const dirty = () => draft && JSON.stringify(clean(draft)) !== JSON.stringify(base);
+  function status(){
+    const s = $('#status'), d = dirty();
+    s.textContent = busy ? `Preparing ${busy} photo${busy > 1 ? 's' : ''}…` : d ? 'Unpublished changes' : 'Everything is published';
+    s.classList.toggle('dirty', !!d);
+    $('#publish-btn').disabled = !d || !!busy;
+  }
+  let sureAt = 0;
+  function sure(){ // a second tap within 3 s confirms (no browser dialogs)
+    if (Date.now() - sureAt < 3000) return true;
+    sureAt = Date.now(); toast('You have unpublished changes. Tap again to leave without saving.'); return false;
+  }
+
+  /* ── routes inside the Studio: #/ galleries, #/g/<slug>, #/site ── */
+  const gal = slug => draft.galleries.find(g => g.slug === slug);
+  function route(){
+    if (!draft) return;
+    const h = location.hash, m = /^#\/g\/([\w-]+)\/?$/.exec(h);
+    document.querySelectorAll('.tabs a[data-tab]').forEach(a => a.classList.toggle('on', a.dataset.tab === (h === '#/site' ? 'site' : 'gals')));
+    if (m && gal(m[1])) renderGallery(gal(m[1]));
+    else if (h === '#/site') renderSite();
+    else renderGalleries();
+    status(); scrollTo(0, 0);
+  }
+
+  const thumb = (g, p) => p._thumb || `img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-${p.sizes[0]}.jpg`;
+
+  /* ── galleries ── */
+  function renderGalleries(){
+    const n = draft.galleries.length;
+    main.innerHTML = `<div class="head"><h2 class="label">Galleries · in the order they show on Work</h2>
+      <button class="btn" data-act="new-gal">+ New gallery</button></div>` +
+      (n ? `<ol class="gals sortable" data-list="gals">${draft.galleries.map((g, i) => {
+        const c = g.photos.find(p => p.id === g.cover) || g.photos[0];
+        return `<li class="gal" data-k="${i}"><span class="handle" aria-hidden="true">⠿</span>
+          <a class="g-thumb" href="#/g/${esc(g.slug)}">${c ? `<img src="${esc(thumb(g, c))}" alt="" loading="lazy">` : ''}</a>
+          <a class="g-txt" href="#/g/${esc(g.slug)}"><b>${esc(g.title || 'Untitled')}</b><span class="quiet">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}${g.photos.length ? '' : ' · hidden until it has photos'}</span></a>
+          <span class="arrows"><button data-act="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i < n - 1 ? '' : 'disabled'}>↓</button></span></li>`;
+      }).join('')}</ol>` : `<p class="empty">No galleries yet.</p>`);
+  }
+  function move(arr, from, to){ arr.splice(to, 0, arr.splice(from, 1)[0]); }
+
+  /* ── one gallery ── */
+  function renderGallery(g){
+    const inBase = base.galleries.some(b => b.slug === g.slug);
+    main.innerHTML = `<a class="back quiet" href="#/">← Galleries</a>
+      <label class="field" style="margin-top:0"><span class="quiet">Gallery name</span>
+        <input type="text" class="title-in" data-f="title" value="${esc(g.title)}" placeholder="Gallery name"></label>
+      <label class="field"><span class="quiet">A line under the name (optional)</span>
+        <textarea data-f="note" rows="1" placeholder="e.g. Varsity season, 2026">${esc(g.note || '')}</textarea></label>
+      <div class="drop" id="drop">
+        <label class="btn ink">+ Add photos<input type="file" id="files" accept="image/*,.heic,.heif" multiple hidden></label>
+        <span class="quiet">or drop them here. Location, camera and date details are removed before anything is saved.</span>
+      </div>
+      ${g.photos.length ? `<p class="quiet" style="margin-bottom:12px">Drag ⠿ to reorder. This is the order on the site.</p>` : ''}
+      <ul class="photos sortable" data-list="photos">${g.photos.map((p, i) => tile(g, p, i)).join('')}</ul>
+      ${g.photos.length ? '' : '<p class="empty">No photos yet.</p>'}
+      <button class="danger" data-act="del-gal">Delete this gallery</button>
+      ${inBase ? '' : '<p class="quiet" style="margin-top:10px">New: it goes live when you publish.</p>'}`;
+    const drop = $('#drop');
+    $('#files').addEventListener('change', e => { add(g, [...e.target.files]); e.target.value = ''; });
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); add(g, [...e.dataTransfer.files].filter(f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name))); });
+  }
+  function tile(g, p, i){
+    const cover = (g.cover || g.photos[0]?.id) === p.id;
+    return `<li class="tile" data-k="${i}" data-id="${esc(p.id)}"><div class="t-img">
+      <img src="${esc(thumb(g, p))}" alt="" loading="lazy" draggable="false">
+      <span class="handle" aria-hidden="true">⠿</span>
+      <button class="cover${cover ? ' on' : ''}" data-act="cover" title="Use as the gallery's cover on Work">${cover ? 'Cover' : 'Make cover'}</button>
+      <button class="x" data-act="del-photo" aria-label="Delete photo">×</button>
+      <span class="n">${i + 1}</span>${p._new ? '<span class="new">New</span>' : ''}</div>
+      <textarea data-f="caption" rows="2" placeholder="Caption">${esc(p.caption || '')}</textarea></li>`;
+  }
+
+  /* ── About & contact ── */
+  function renderSite(){
+    const s = draft.site;
+    const f = (k, label, type = 'text', ph = '') => `<label class="field"><span class="quiet">${label}</span>` +
+      (type === 'area' ? `<textarea data-site="${k}" rows="5" placeholder="${ph}">${esc(s[k] || '')}</textarea>` : `<input type="${type}" data-site="${k}" value="${esc(s[k] || '')}" placeholder="${ph}">`) + `</label>`;
+    main.innerHTML = `<div class="head"><h2 class="label">About &amp; contact · shown on Info</h2></div><div class="site-form">` +
+      f('about', 'About', 'area', 'A few lines about you and what you shoot') + f('email', 'Email for bookings', 'email', 'name@example.com') +
+      f('instagram', 'Instagram username', 'text', 'tyartis_photography') + f('tagline', 'Tagline') +
+      `<label class="field"><span class="quiet">Equipment colour on the landing</span><span class="row-ink">
+        <input type="color" data-site="ink" value="${esc(/^#[0-9a-f]{6}$/i.test(s.ink || '') ? s.ink : '#ff4f00')}"><span class="quiet">${esc(s.ink || '')}</span></span></label></div>`;
+  }
+
+  /* ── edits: one listener for every input ── */
+  main.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset.site) { draft.site[t.dataset.site] = t.type === 'email' || t.dataset.site === 'instagram' ? t.value.trim().replace(/^@/, '') : t.value;
+      if (t.type === 'color') t.nextElementSibling.textContent = t.value; }
+    const g = currentGal();
+    if (g && t.dataset.f === 'caption') g.photos.find(p => p.id === t.closest('.tile').dataset.id).caption = t.value;
+    else if (g && t.dataset.f) {
+      g[t.dataset.f] = t.value;
+      // a new, empty gallery's address follows its name; after the first photo it's fixed (the photos live under it)
+      if (t.dataset.f === 'title' && !g.photos.length && !base.galleries.some(b => b.slug === g.slug)) {
+        const s = uniqueSlug(slugify(t.value) || 'gallery', g);
+        if (s !== g.slug) { g.slug = s; history.replaceState(null, '', `#/g/${s}`); }
+      }
+    }
+    status();
+  });
+  const currentGal = () => { const m = /^#\/g\/([\w-]+)/.exec(location.hash); return m && gal(m[1]); };
+  function uniqueSlug(s, self){
+    const taken = new Set([...draft.galleries.filter(g => g !== self), ...base.galleries].map(g => g.slug));
+    let out = s, n = 2; while (taken.has(out)) out = `${s}-${n++}`; return out;
+  }
+
+  main.addEventListener('click', e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const act = b.dataset.act, g = currentGal();
+    if (act === 'new-gal') {
+      const ng = { slug: uniqueSlug('new-gallery'), title: '', note: '', cover: '', photos: [] };
+      draft.galleries.push(ng); location.hash = `#/g/${ng.slug}`;
+      setTimeout(() => main.querySelector('.title-in')?.focus(), 50);
+    } else if (act === 'up' || act === 'down') {
+      const i = +b.dataset.i; move(draft.galleries, i, i + (act === 'up' ? -1 : 1)); renderGalleries(); status();
+    } else if (act === 'cover') {
+      g.cover = b.closest('.tile').dataset.id; renderGallery(g); status();
+    } else if (act === 'del-photo') {
+      const id = b.closest('.tile').dataset.id, i = g.photos.findIndex(p => p.id === id), [p] = g.photos.splice(i, 1);
+      const wasCover = g.cover === id; if (wasCover) g.cover = '';
+      renderGallery(g); status();
+      toast('Photo deleted.', () => { g.photos.splice(i, 0, p); if (wasCover) g.cover = id; if (currentGal() === g) renderGallery(g); status(); });
+    } else if (act === 'del-gal') {
+      const i = draft.galleries.indexOf(g); draft.galleries.splice(i, 1);
+      location.hash = '#/';
+      toast(`"${g.title || 'Untitled'}" deleted.`, () => { draft.galleries.splice(i, 0, g); route(); });
+    }
+  });
+
+  /* ── drag to reorder (mouse and touch): the ⠿ handle lifts an item, the list makes room ── */
+  document.addEventListener('pointerdown', e => {
+    const h = e.target.closest('.handle'), list = h?.closest('.sortable');
+    if (!list || e.button > 0) return;
+    e.preventDefault();
+    const item = h.closest('[data-k]'), items = () => [...list.children].filter(n => n.dataset.k != null);
+    const from = items().indexOf(item), r = item.getBoundingClientRect(), ox = e.clientX - r.left, oy = e.clientY - r.top;
+    const ghost = item.cloneNode(true);
+    ghost.classList.add('ghost'); Object.assign(ghost.style, { width: r.width + 'px', height: r.height + 'px', left: r.left + 'px', top: r.top + 'px' });
+    document.body.append(ghost); item.classList.add('lifted');
+    let sy = 0, raf = 0;
+    const scroll = () => { if (sy) { scrollBy(0, sy); raf = requestAnimationFrame(scroll); } else raf = 0; };
+    const mv = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      ghost.style.left = ev.clientX - ox + 'px'; ghost.style.top = ev.clientY - oy + 'px';
+      ghost.style.display = 'none'; const over = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-k]'); ghost.style.display = '';
+      if (over && over !== item && over.parentNode === list) {
+        const all = items(); list.insertBefore(item, all.indexOf(item) < all.indexOf(over) ? over.nextSibling : over);
+      }
+      sy = ev.clientY < 80 ? -10 : ev.clientY > innerHeight - 80 ? 10 : 0;
+      if (sy && !raf) raf = requestAnimationFrame(scroll);
+    };
+    const up = ev => {
+      if (ev.pointerId !== e.pointerId) return;
+      sy = 0; removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
+      ghost.remove(); item.classList.remove('lifted');
+      const to = items().indexOf(item);
+      if (to === from) return;
+      if (list.dataset.list === 'gals') { move(draft.galleries, from, to); renderGalleries(); }
+      else { const g = currentGal(); move(g.photos, from, to); renderGallery(g); }
+      status();
+    };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); // on the window, so a fast drag can't lose the item
+  });
+
+  /* ── uploads: decode → canvas → 800/1600/2400 → WebP + JPEG → check ── */
+  const queue = []; let running = false;
+  function add(g, files){
+    if (!files.length) return;
+    const list = main.querySelector('.photos');
+    main.querySelector('.empty')?.remove();
+    for (const file of files) {
+      const li = document.createElement('li');
+      li.className = 'tile pending'; li.innerHTML = `<div class="t-img"><span class="quiet">${esc(file.name)}<br>waiting…</span></div>`;
+      list?.append(li); busy++;
+      queue.push({ g, file, li });
+    }
+    status(); if (!running) run();
+  }
+  async function run(){
+    running = true;
+    while (queue.length) {
+      const job = queue.shift(), say = (t, p) => { const s = job.li.querySelector('.quiet'); if (s) s.innerHTML = `${esc(job.file.name)}<br>${t}`; job.li.style.setProperty('--p', p + '%'); };
+      try {
+        const p = await prepare(job.g, job.file, say);
+        job.g.photos.push(p);
+      } catch (err) {
+        job.li.classList.replace('pending', 'failed'); say('couldn\'t use this one: ' + err.message, 0);
+        busy--; status(); continue;
+      }
+      busy--;
+      if (currentGal() === job.g) { // put the finished tile in place of its placeholder
+        const t = document.createElement('template'); t.innerHTML = tile(job.g, job.g.photos.at(-1), job.g.photos.length - 1).trim();
+        job.li.replaceWith(t.content.firstChild);
+        main.querySelector('.empty')?.remove();
+      }
+      status();
+    }
+    running = false;
+  }
+
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  const toBlob = (c, type, q) => new Promise(r => c.toBlob(r, type, q));
+  function draw(src, w, h){
+    const c = canvas(w, h), x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); // JPEG has no transparency
+    x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, w, h); return c;
+  }
+  function resize(src, W, H, w){ // halve first, then one last step: much sharper than a single big jump
+    let cur = src, cw = W, ch = H;
+    while (cw / 2 >= w * 1.05) { cw = Math.round(cw / 2); ch = Math.round(ch / 2); cur = draw(cur, cw, ch); }
+    return draw(cur, w, Math.round(H * w / W));
+  }
+  async function decode(file){
+    try { return await createImageBitmap(file, { imageOrientation: 'from-image' }); } // applies the camera's rotation tag
+    catch {
+      const im = new Image(); im.src = URL.createObjectURL(file);
+      try { await im.decode(); return im; } catch { throw new Error('this browser can\'t open this file type'); }
+    }
+  }
+  async function prepare(g, file, say){
+    say('reading…', 5);
+    const src = await decode(file);
+    const W = src.naturalWidth || src.width, H = src.naturalHeight || src.height;
+    if (!W || !H) throw new Error('empty image');
+    const sizes = [...new Set([...WIDTHS.filter(w => w < W), Math.min(W, WIDTHS.at(-1))])].sort((a, b) => a - b);
+    const files = {}, cs = {};
+    let webp = true;
+    // biggest first, each smaller size made from the one above it
+    let from = src, fw = W, fh = H;
+    for (const [k, w] of [...sizes].reverse().entries()) {
+      say(`making ${w} px…`, 10 + 80 * k / sizes.length);
+      const c = resize(from, fw, fh, w); cs[w] = c; from = c; fw = c.width; fh = c.height;
+      await new Promise(r => setTimeout(r)); // let the page breathe between sizes
+    }
+    if (src.close) src.close(); else URL.revokeObjectURL(src.src);
+    const id = uniquePhotoId(g, slugify(file.name.replace(/\.[^.]+$/, '')) || 'photo');
+    for (const w of sizes) {
+      const jpg = await toBlob(cs[w], 'image/jpeg', .82), wp = webp ? await toBlob(cs[w], 'image/webp', .8) : null;
+      if (!jpg) throw new Error('couldn\'t encode JPEG');
+      if (!wp || wp.type !== 'image/webp') webp = false; // Safari hands back PNG instead
+      files[`img/${g.slug}/${id}-${w}.jpg`] = await assertClean(await strip(jpg));
+      if (webp) files[`img/${g.slug}/${id}-${w}.webp`] = await assertClean(await strip(wp));
+    }
+    if (!webp) for (const k in files) if (k.endsWith('.webp')) delete files[k];
+    say('checked', 100);
+    const big = cs[sizes.at(-1)];
+    const p = { id, caption: '', w: big.width, h: big.height, sizes, c: avg(cs[sizes[0]]) };
+    if (!webp) p.fmt = ['jpg'];
+    p._new = true; p._files = files; p._thumb = URL.createObjectURL(files[`img/${g.slug}/${id}-${sizes[0]}.jpg`]);
+    return p;
+  }
+  function uniquePhotoId(g, s){
+    const taken = new Set(g.photos.map(p => p.id).concat(base.galleries.find(b => b.slug === g.slug)?.photos.map(p => p.id) || []));
+    let out = s, n = 2; while (taken.has(out)) out = `${s}-${n++}`; return out;
+  }
+  function avg(c){
+    const t = canvas(1, 1), x = t.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, 1, 1);
+    const [r, gg, b] = x.getImageData(0, 0, 1, 1).data; return '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join('');
+  }
+  /* browsers tag canvas output with a generic sRGB colour profile (Chrome: a JPEG APP2 block). Nothing personal is
+     in it, but the rule is nothing attached, so drop every APP1–15 / COM block, or WebP EXIF / XMP / ICCP chunk */
+  async function strip(blob){
+    const u = new Uint8Array(await blob.arrayBuffer()), parts = [];
+    if (blob.type === 'image/jpeg') {
+      let i = 2; parts.push(u.subarray(0, 2));
+      while (i + 4 <= u.length) {
+        const m = u[i + 1];
+        if (m === 0xDA) { parts.push(u.subarray(i)); break; } // the image data runs to the end
+        const end = i + 2 + ((u[i + 2] << 8) | u[i + 3]);
+        if (!((m >= 0xE1 && m <= 0xEF) || m === 0xFE)) parts.push(u.subarray(i, end));
+        i = end;
+      }
+    } else {
+      const str = (i, n) => String.fromCharCode(...u.subarray(i, i + n));
+      const keep = [];
+      for (let i = 12; i + 8 <= u.length;) {
+        const id = str(i, 4), n = u[i + 4] | u[i + 5] << 8 | u[i + 6] << 16 | u[i + 7] << 24, end = i + 8 + n + (n & 1);
+        if (id !== 'EXIF' && id !== 'XMP ' && id !== 'ICCP') {
+          const c = u.slice(i, end);
+          if (id === 'VP8X') c[8] &= ~(0x20 | 0x08 | 0x04); // clear the ICC, EXIF and XMP flags
+          keep.push(c);
+        }
+        i = end;
+      }
+      const size = 4 + keep.reduce((a, c) => a + c.length, 0), head = u.slice(0, 12);
+      head[4] = size & 255; head[5] = size >> 8 & 255; head[6] = size >> 16 & 255; head[7] = size >> 24 & 255;
+      parts.push(head, ...keep);
+    }
+    return new Blob(parts, { type: blob.type });
+  }
+  /* the same structural check as tools/process.py: walk the file's own blocks and refuse any that carry metadata */
+  async function assertClean(blob){
+    const u = new Uint8Array(await blob.arrayBuffer()), str = (i, n) => String.fromCharCode(...u.subarray(i, i + n));
+    if (blob.type === 'image/jpeg') {
+      if (u[0] !== 0xFF || u[1] !== 0xD8) throw new Error('not a JPEG');
+      for (let i = 2; i + 4 <= u.length;) {
+        if (u[i] !== 0xFF) throw new Error('bad JPEG');
+        const m = u[i + 1]; if (m === 0xDA || m === 0xD9) return blob;
+        if ((m >= 0xE1 && m <= 0xEF) || m === 0xFE) throw new Error(`metadata left in JPEG (APP${m - 0xE0})`);
+        i += 2 + ((u[i + 2] << 8) | u[i + 3]);
+      }
+    } else if (blob.type === 'image/webp') {
+      if (str(0, 4) !== 'RIFF' || str(8, 4) !== 'WEBP') throw new Error('not a WebP');
+      for (let i = 12; i + 8 <= u.length;) {
+        const id = str(i, 4), n = u[i + 4] | u[i + 5] << 8 | u[i + 6] << 16 | u[i + 7] << 24;
+        if (id === 'EXIF' || id === 'XMP ' || id === 'ICCP') throw new Error(`metadata left in WebP (${id})`);
+        i += 8 + n + (n & 1);
+      }
+      return blob;
+    } else throw new Error('unexpected type ' + blob.type);
+  }
+
+  /* ── publish ── */
+  function changes(){
+    const keyOf = (g, p) => `${g.slug}/${p.id}`;
+    const now = new Map(), was = new Map();
+    draft.galleries.forEach(g => g.photos.forEach(p => now.set(keyOf(g, p), { g, p })));
+    base.galleries.forEach(g => g.photos.forEach(p => was.set(keyOf(g, p), { g, p })));
+    const put = {}, del = [];
+    for (const { p } of now.values()) if (p._new) Object.assign(put, p._files);
+    for (const [k, { g, p }] of was) if (!now.has(k))
+      for (const w of p.sizes) for (const ext of p.fmt || ['webp', 'jpg']) del.push(`img/${g.slug}/${p.id}-${w}.${ext}`);
+    const lines = [];
+    const added = [...now.values()].filter(x => x.p._new).length, removed = [...was.keys()].filter(k => !now.has(k)).length;
+    if (added) lines.push(`${added} new photo${added > 1 ? 's' : ''} (${Object.keys(put).length} files)`);
+    if (removed) lines.push(`${removed} photo${removed > 1 ? 's' : ''} removed (${del.length} files)`);
+    const bg = new Map(base.galleries.map(g => [g.slug, g]));
+    for (const g of draft.galleries) {
+      const b = bg.get(g.slug);
+      if (!b) { lines.push(`New gallery: ${g.title || 'Untitled'}`); continue; }
+      if (b.title !== g.title) lines.push(`Renamed "${b.title}" to "${g.title}"`);
+      if ((b.note || '') !== (g.note || '')) lines.push(`${g.title}: new note`);
+      if ((b.cover || '') !== (g.cover || '')) lines.push(`${g.title}: new cover`);
+      const order = a => a.photos.map(p => p.id).filter(id => b.photos.some(q => q.id === id) && g.photos.some(q => q.id === id)).join();
+      if (order(b) !== order(g)) lines.push(`${g.title}: photos reordered`);
+      const capd = g.photos.filter(p => { const q = b.photos.find(q => q.id === p.id); return q && (q.caption || '') !== (p.caption || ''); }).length;
+      if (capd) lines.push(`${g.title}: ${capd} caption${capd > 1 ? 's' : ''} edited`);
+    }
+    for (const b of base.galleries) if (!gal(b.slug)) lines.push(`Deleted gallery: ${b.title}`);
+    const same = base.galleries.filter(b => gal(b.slug)).map(b => b.slug).join(), nowOrder = draft.galleries.filter(g => bg.has(g.slug)).map(g => g.slug).join();
+    if (same !== nowOrder) lines.push('Galleries reordered');
+    if (JSON.stringify(base.site) !== JSON.stringify(draft.site)) lines.push('About & contact edited');
+    return { put, del, lines };
+  }
+  const sheetEl = $('#sheet'), sheetCard = $('#sheet-card');
+  $('#publish-btn').addEventListener('click', () => {
+    const { put, del, lines } = changes();
+    sheetCard.innerHTML = `<h2 class="label">Publish</h2><ul class="changes">${lines.map(l => `<li>${esc(l)}</li>`).join('') || '<li>Small edits</li>'}</ul>` +
+      (preview ? `<p class="quiet" style="margin-bottom:18px">Preview: this would save galleries.json, add ${Object.keys(put).length} image files and delete ${del.length}, as one commit. Nothing is saved until the Studio is connected to GitHub.</p>
+        <div class="sheet-acts"><button class="btn" data-s="close">OK</button><button class="link" data-s="json">See the galleries.json it would save</button></div><pre id="json-out" hidden style="margin-top:14px;font:11px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto;background:var(--soft);padding:10px"></pre>`
+      : `<div class="sheet-acts"><button class="btn ink" data-s="go">Publish now</button><button class="btn" data-s="close">Not yet</button></div><p class="msg" id="pub-msg"></p>`);
+    sheetEl.hidden = false;
+  });
+  sheetEl.addEventListener('click', async e => {
+    const s = e.target.closest('[data-s]')?.dataset.s;
+    if (e.target === sheetEl || s === 'close') { sheetEl.hidden = true; return; }
+    if (s === 'json') { const o = $('#json-out'); o.hidden = !o.hidden; o.textContent = JSON.stringify(clean(draft), null, 2); }
+    if (s === 'go') publish(e.target);
+  });
+  const blob64 = b => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result.split(',')[1]); f.onerror = rej; f.readAsDataURL(b); });
+  async function publish(btn){
+    const msg = $('#pub-msg'), say = t => msg.textContent = t;
+    msg.style.color = '#555'; btn.disabled = true;
+    try {
+      say('Checking the site hasn\'t changed since you opened the Studio…');
+      if (JSON.stringify(await remoteJSON()) !== JSON.stringify(base)) throw new Error('The site changed since you opened the Studio (maybe from another device). Copy your captions somewhere, reload, and redo them.');
+      const { put, del } = changes(), br = encodeURIComponent(CONNECT.branch);
+      const ref = await gh(`/git/ref/heads/${br}`), head = ref.object.sha, commit = await gh(`/git/commits/${head}`);
+      const tree = [], paths = Object.keys(put);
+      for (const [i, path] of paths.entries()) {
+        say(`Uploading ${i + 1} of ${paths.length}…`);
+        const b = await gh('/git/blobs', { method: 'POST', body: JSON.stringify({ content: await blob64(put[path]), encoding: 'base64' }) });
+        tree.push({ path, mode: '100644', type: 'blob', sha: b.sha });
+      }
+      const json = JSON.stringify(clean(draft), null, 2) + '\n';
+      tree.push({ path: 'galleries.json', mode: '100644', type: 'blob', content: json });
+      for (const path of del) tree.push({ path, mode: '100644', type: 'blob', sha: null });
+      say('Saving…');
+      const t = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
+      const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Studio: ' + (changes().lines.join('; ') || 'edits').slice(0, 200), tree: t.sha, parents: [head] }) });
+      await gh(`/git/refs/heads/${br}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
+      base = clean(draft);
+      draft.galleries.forEach(g => g.photos.forEach(p => { delete p._new; delete p._files; }));
+      sheetEl.hidden = true; route(); toast('Published. The site updates in about a minute.');
+    } catch (err) { msg.style.color = '#b00'; say(err.message); btn.disabled = false; }
+  }
+
+  /* ── toast with undo ── */
+  let toastT = 0, undoFn = null;
+  const toastEl = $('#toast'), undoBtn = toastEl.querySelector('button');
+  function toast(text, undo){
+    toastEl.querySelector('span').textContent = text; undoFn = undo || null; undoBtn.hidden = !undo;
+    toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), undo ? 6000 : 3500);
+  }
+  undoBtn.addEventListener('click', () => { undoFn?.(); undoFn = null; toastEl.classList.remove('show'); });
+
+  window.Studio = { get draft(){ return draft; }, changes }; // for testing on localhost
+})();
+</script>
+</body>
+</html>

@@ -94,6 +94,17 @@
     .t-img .x { right: 4px; width: 34px; font-size: 16px; }
     .t-img .cover { right: 42px; padding: 0 8px; color: #555; }
     .t-img .cover.on { background: var(--ink); color: #fff; }
+    .t-img .frame { position: absolute; left: 42px; top: 4px; height: 34px; padding: 0 8px; background: rgba(255,255,255,.9); border-radius: 2px; font-size: 11px; color: #555; letter-spacing: .04em; }
+    .t-img .frame.set { color: var(--ink); }
+    /* the framer hugs the photo exactly (no letterboxing), so the dot and the box line up with it */
+    .framer { position: relative; display: table; margin: 6px auto 14px; overflow: hidden; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+    .framer img { display: block; max-width: 100%; max-height: 46vh; width: auto; height: auto; -webkit-user-drag: none; }
+    .framer .dot { position: absolute; width: 26px; height: 26px; margin: -13px 0 0 -13px; border: 3px solid #fff; border-radius: 50%; box-shadow: 0 0 0 2px var(--ink), 0 2px 8px rgba(0,0,0,.4); pointer-events: none; }
+    .framer .box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,.38); pointer-events: none; }
+    .frame-prev { display: flex; gap: 12px; align-items: flex-end; margin-bottom: 16px; }
+    .frame-prev figure { margin: 0; } .frame-prev figcaption { font-size: 10px; color: #888; margin-top: 4px; letter-spacing: .04em; }
+    .frame-prev .pv { width: 132px; aspect-ratio: 4 / 3; overflow: hidden; background: var(--soft); }
+    .frame-prev .pv img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .t-img .new { position: absolute; right: 8px; bottom: 6px; background: var(--ink); color: #fff; font-size: 10px; letter-spacing: .06em; padding: 1px 5px; text-transform: uppercase; }
     .tile textarea { font-size: 12px; min-height: 2.4em; }
     .tile.pending .t-img { display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px; }
@@ -308,6 +319,36 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
 
   const thumb = (g, p) => p._thumb || `img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-${p.sizes[0]}.jpg`;
 
+  /* ── smart framing (the same as index.html's focusPos and tools/process.py's focus_of) ──
+     p.focus = [x, y] 0..1, the subject. Covers on the site crop to 4:3 and put it centred across, a third down */
+  function focusPos(p, A){
+    const f = p.focus; if (!f) return '';
+    const r = p.w / p.h, cw = r > A ? A / r : 1, ch = r > A ? 1 : r / A;
+    const at = (c, size, lead) => size >= 1 ? 50 : Math.round(Math.min(1, Math.max(0, (c - size * lead) / (1 - size))) * 1000) / 10;
+    return `object-position:${at(f[0], cw, .5)}% ${at(f[1], ch, 1 / 3)}%`;
+  }
+  /* the automatic focus: the sharpest area across (the athlete, against a soft background), and near the top for
+     tall photos, where heads are. Run on the 800 px version of each upload */
+  function focusOf(canvas){
+    const w = 96, h = Math.max(1, Math.round(canvas.height * w / canvas.width));
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true });
+    x.drawImage(canvas, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, L = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) L[i] = .299 * d[i * 4] + .587 * d[i * 4 + 1] + .114 * d[i * 4 + 2];
+    const px = (a, b) => L[Math.min(h - 1, Math.max(0, b)) * w + Math.min(w - 1, Math.max(0, a))];
+    const I = new Float64Array((w + 1) * (h + 1));
+    for (let b = 0; b < h; b++) { let row = 0; for (let a = 0; a < w; a++) {
+      const v = 4 * px(a, b) - px(a - 1, b) - px(a + 1, b) - px(a, b - 1) - px(a, b + 1); row += v * v; I[(b + 1) * (w + 1) + a + 1] = I[b * (w + 1) + a + 1] + row; } }
+    const r = Math.max(2, Math.round(w * .08)); let best = -1, bx = w / 2, by = h / 2;
+    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) {
+      const x0 = Math.max(0, a - r), x1 = Math.min(w, a + r + 1), y0 = Math.max(0, b - r), y1 = Math.min(h, b + r + 1);
+      const B = (I[y1 * (w + 1) + x1] - I[y0 * (w + 1) + x1] - I[y1 * (w + 1) + x0] + I[y0 * (w + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+      const v = B * Math.exp(-(((a + .5) / w - .5) ** 2 + ((b + .5) / h - .45) ** 2) / (2 * .35 ** 2));
+      if (v > best) { best = v; bx = a; by = b; }
+    }
+    const round = v => Math.round(v * 1000) / 1000;
+    return [round((bx + .5) / w), round(Math.min(.3, Math.max(.1, (by + .5) / h - .35)))];
+  }
+
   /* ── galleries ── */
   function renderGalleries(){
     const n = draft.galleries.length;
@@ -316,7 +357,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       (n ? `<ol class="gals sortable" data-list="gals">${draft.galleries.map((g, i) => {
         const c = g.photos.find(p => p.id === g.cover) || g.photos[0];
         return `<li class="gal" data-k="${i}"><span class="handle" aria-hidden="true">⠿</span>
-          <a class="g-thumb" href="#/g/${esc(g.slug)}">${c ? `<img src="${esc(thumb(g, c))}" alt="" loading="lazy">` : ''}</a>
+          <a class="g-thumb" href="#/g/${esc(g.slug)}">${c ? `<img src="${esc(thumb(g, c))}" alt="" loading="lazy" style="${focusPos(c, 4 / 3)}">` : ''}</a>
           <a class="g-txt" href="#/g/${esc(g.slug)}"><b>${esc(g.title || 'Untitled')}</b><span class="quiet">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}${g.photos.length ? '' : ' · hidden until it has photos'}</span></a>
           <span class="arrows"><button data-act="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i < n - 1 ? '' : 'disabled'}>↓</button></span></li>`;
       }).join('')}</ol>` : `<p class="empty">No galleries yet.</p>`);
@@ -349,8 +390,9 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   function tile(g, p, i){
     const cover = (g.cover || g.photos[0]?.id) === p.id;
     return `<li class="tile" data-k="${i}" data-id="${esc(p.id)}"><div class="t-img">
-      <img src="${esc(thumb(g, p))}" alt="" loading="lazy" draggable="false">
+      <img src="${esc(thumb(g, p))}" alt="" loading="lazy" draggable="false" style="${focusPos(p, 1)}">
       <span class="handle" aria-hidden="true">⠿</span>
+      <button class="frame${p.focusAuto === false ? ' set' : ''}" data-act="frame" title="Choose what stays in view when this photo is cropped (the cover on Work)">Frame</button>
       <button class="cover${cover ? ' on' : ''}" data-act="cover" title="Use as the gallery's cover on Work">${cover ? 'Cover' : 'Make cover'}</button>
       <button class="x" data-act="del-photo" aria-label="Delete photo">×</button>
       <span class="n">${i + 1}</span>${p._new ? '<span class="new">New</span>' : ''}</div>
@@ -401,6 +443,8 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       setTimeout(() => main.querySelector('.title-in')?.focus(), 50);
     } else if (act === 'up' || act === 'down') {
       const i = +b.dataset.i; move(draft.galleries, i, i + (act === 'up' ? -1 : 1)); renderGalleries(); status();
+    } else if (act === 'frame') {
+      framer(g, g.photos.find(p => p.id === b.closest('.tile').dataset.id));
     } else if (act === 'cover') {
       g.cover = b.closest('.tile').dataset.id; renderGallery(g); status();
     } else if (act === 'del-photo') {
@@ -533,7 +577,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     if (!webp) for (const k in files) if (k.endsWith('.webp')) delete files[k];
     say('checked', 100);
     const big = cs[sizes.at(-1)];
-    const p = { id, caption: '', w: big.width, h: big.height, sizes, c: avg(cs[sizes[0]]) };
+    const p = { id, caption: '', w: big.width, h: big.height, sizes, c: avg(cs[sizes[0]]), focus: focusOf(cs[sizes[0]]) };
     if (!webp) p.fmt = ['jpg'];
     p._new = true; p._files = files; p._thumb = URL.createObjectURL(files[`img/${g.slug}/${id}-${sizes[0]}.jpg`]);
     return p;
@@ -624,6 +668,8 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       if (order(b) !== order(g)) lines.push(`${g.title}: photos reordered`);
       const capd = g.photos.filter(p => { const q = b.photos.find(q => q.id === p.id); return q && (q.caption || '') !== (p.caption || ''); }).length;
       if (capd) lines.push(`${g.title}: ${capd} caption${capd > 1 ? 's' : ''} edited`);
+      const framed = g.photos.filter(p => { const q = b.photos.find(q => q.id === p.id); return q && JSON.stringify(q.focus) !== JSON.stringify(p.focus); }).length;
+      if (framed) lines.push(`${g.title}: framing set on ${framed} photo${framed > 1 ? 's' : ''}`);
     }
     for (const b of base.galleries) if (!gal(b.slug)) lines.push(`Deleted gallery: ${b.title}`);
     const same = base.galleries.filter(b => gal(b.slug)).map(b => b.slug).join(), nowOrder = draft.galleries.filter(g => bg.has(g.slug)).map(g => g.slug).join();
@@ -632,6 +678,42 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     return { put, del, lines };
   }
   const sheetEl = $('#sheet'), sheetCard = $('#sheet-card');
+
+  /* the framing picker: tap (or drag) on the photo to put the dot on the subject. The box shows the 4:3 crop the
+     cover on Work will use; the previews show it as a cover and as a square tile */
+  let framing = null;
+  function framer(g, p, keep){
+    framing = keep || { g, p, was: p.focus ? [...p.focus] : null, wasAuto: p.focusAuto };
+    const big = p._thumb || `img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-${p.sizes.find(w => w >= 1600) || p.sizes.at(-1)}.jpg`;
+    sheetCard.innerHTML = `<h2 class="label">Framing</h2>
+      <p class="quiet">Tap the part that must stay in view (a face, the ball). Covers are cropped to this box.</p>
+      <div class="framer" id="framer"><img src="${esc(big)}" alt=""><div class="box"></div><div class="dot"></div></div>
+      <div class="frame-prev"><figure><div class="pv"><img src="${esc(thumb(g, p))}" alt=""></div><figcaption>AS A COVER</figcaption></figure></div>
+      <div class="sheet-acts"><button class="btn ink" data-s="frame-done">Done</button><button class="btn" data-s="frame-auto">Automatic</button><button class="link" data-s="frame-cancel">Cancel</button></div>`;
+    sheetEl.hidden = false;
+    const fr = $('#framer'), img = fr.querySelector('img');
+    const place = () => {
+      const f = p.focus || [.5, .3], W = img.clientWidth, H = img.clientHeight; if (!W) return;
+      const dot = fr.querySelector('.dot'); dot.style.left = f[0] * W + 'px'; dot.style.top = f[1] * H + 'px';
+      // the crop box, from the same numbers the site uses
+      const r = p.w / p.h, A = 4 / 3, cw = r > A ? A / r : 1, ch = r > A ? 1 : r / A;
+      const x0 = cw >= 1 ? 0 : Math.min(1 - cw, Math.max(0, f[0] - cw / 2)), y0 = ch >= 1 ? 0 : Math.min(1 - ch, Math.max(0, f[1] - ch / 3));
+      Object.assign(fr.querySelector('.box').style, { left: x0 * W + 'px', top: y0 * H + 'px', width: cw * W + 'px', height: ch * H + 'px' });
+      sheetCard.querySelector('.pv img').setAttribute('style', focusPos(p, A));
+    };
+    const set = e => { const b = img.getBoundingClientRect();
+      p.focus = [Math.round(Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)) * 1000) / 1000, Math.round(Math.min(1, Math.max(0, (e.clientY - b.top) / b.height)) * 1000) / 1000];
+      p.focusAuto = false; place(); };
+    fr.addEventListener('pointerdown', e => { e.preventDefault(); fr.setPointerCapture(e.pointerId); set(e);
+      const mv = ev => set(ev), up = () => { fr.removeEventListener('pointermove', mv); fr.removeEventListener('pointerup', up); };
+      fr.addEventListener('pointermove', mv); fr.addEventListener('pointerup', up); });
+    img.complete ? place() : img.addEventListener('load', place);
+  }
+  async function autoFocus(f){ // the automatic choice again, worked out from the photo's small version
+    const { g, p } = f, im = new Image(); im.crossOrigin = 'anonymous'; im.src = thumb(g, p); await im.decode();
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; c.getContext('2d').drawImage(im, 0, 0);
+    p.focus = focusOf(c); delete p.focusAuto;
+  }
   $('#publish-btn').addEventListener('click', () => {
     const { put, del, lines } = changes();
     sheetCard.innerHTML = `<h2 class="label">Publish</h2><ul class="changes">${lines.map(l => `<li>${esc(l)}</li>`).join('') || '<li>Small edits</li>'}</ul>` +
@@ -642,9 +724,15 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   });
   sheetEl.addEventListener('click', async e => {
     const s = e.target.closest('[data-s]')?.dataset.s;
-    if (e.target === sheetEl || s === 'close') { sheetEl.hidden = true; return; }
+    if (!framing && (e.target === sheetEl || s === 'close')) { sheetEl.hidden = true; return; }
     if (s === 'json') { const o = $('#json-out'); o.hidden = !o.hidden; o.textContent = JSON.stringify(clean(draft), null, 2); }
     if (s === 'go') publish(e.target);
+    if (framing && (s === 'frame-done' || s === 'frame-cancel' || e.target === sheetEl)) {
+      const { g, p } = framing;
+      if (s === 'frame-cancel') { if (framing.was) p.focus = framing.was; else delete p.focus; if (framing.wasAuto === undefined) delete p.focusAuto; else p.focusAuto = framing.wasAuto; }
+      framing = null; sheetEl.hidden = true; if (currentGal() === g) renderGallery(g); status();
+    }
+    if (framing && s === 'frame-auto') { const f = framing; await autoFocus(f); framer(f.g, f.p, f); }
   });
   const blob64 = b => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(f.result.split(',')[1]); f.onerror = rej; f.readAsDataURL(b); });
   async function publish(btn){

@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ITEMS } from './candy-items.js?v=2'; // soccer ball, baseball, bat, running spike
+import { ITEMS } from './candy-items.js?v=3'; // soccer ball, baseball, bat, running spike
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -32,11 +32,12 @@ const LOOK = {
     lace: { color: '#ffffff', roughness: .3, clearcoat: .8, clearcoatRoughness: .2, sheen: .3, sheenColor: '#ffffff' } },
 };
 /* every kind on the landing, by its collider's name in shapes/chunky/ → where its model comes from */
-const FROM_ITEMS = { soccer: 'soccer', baseball: 'baseball', 'bat-candy': 'bat', spike: 'spike' };
+const FROM_ITEMS = { soccer: 'soccer', baseball: 'baseball', 'bat-candy': 'bat', spike: 'spike',
+  volleyball: 'volleyball', 'tennis-ball': 'tennis', puck: 'puck', cone: 'cone', stopwatch: 'stopwatch' };
 export const KINDS = [...Object.keys(LOOK), ...Object.keys(FROM_ITEMS)];
 /* how bendy each kind looks (1 = all the jelly's local wobble). Balls squish; a bat or a shoe that bends
    like a noodle reads as broken, so they mostly keep their shape and squash as a whole */
-const STIFF = { 'bat-candy': .2, spike: .35 };
+const STIFF = { 'bat-candy': .2, spike: .35, cone: .4, puck: .55, stopwatch: .55 };
 const stiffOf = kind => STIFF[kind] ?? 1;
 const scaleOf = kind => LOOK[kind]?.scale ?? ITEMS[FROM_ITEMS[kind]]?.scale ?? 1;
 
@@ -361,7 +362,8 @@ export async function create({ canvas }) {
     },
     kinds: KINDS, // collider names (shapes/chunky/<kind>.svg)
     has: kind => KINDS.includes(kind),
-    scale: scaleOf, // art-directed sizes: basketball 1, football 1.14, soccer .95, baseball .55, bat 1.6, spike 1.15
+    scale: scaleOf, // art-directed sizes: basketball 1, football 1.14, soccer .95, baseball .55, bat 1.6, spike 1.15,
+    // volleyball .95, tennis .45, puck .55, cone 1.05, stopwatch .62
     get lowered(){ return lowered; },
     get scene(){ return scene; }, // for the console
   };

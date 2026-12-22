@@ -25,7 +25,8 @@
 
     /* the landing: jelly equipment on a canvas, the name fixed in the middle */
     #field, #field3d { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
-    #field3d { pointer-events: none; } /* ?look=candy: the 3D balls draw here, under the physics canvas (which takes the pointer) */
+    #field3d { pointer-events: none; }
+    @media (max-width: 599px) { #field, #field3d { z-index: 2; } } /* phones: the equipment passes over the name, not round it */ /* ?look=candy: the 3D balls draw here, under the physics canvas (which takes the pointer) */
     #field.grab { cursor: grab; } #field.grabbing { cursor: grabbing; }
     /* Tyler's photos scattered behind the equipment like loose prints (a random layout each visit).
        Decoration only: not clickable, no hover */
@@ -637,6 +638,9 @@ window.Field = (() => {
     baseStep.call(this);
   };
   function measureObstacle(){
+    // phones: no wall (the user's call, 2026-12-22). The fixed name took the middle of a small screen; there the
+    // equipment passes over it instead (it's drawn above the name, see the CSS)
+    if (W < 600) { obstacle = null; return; }
     const b = word.getBoundingClientRect(), padX = b.width*.02, padY = b.height*.06;
     obstacle = { l:b.left+padX, r:b.right-padX, t:b.top+padY, b:b.bottom-padY };
   }
@@ -1011,7 +1015,7 @@ window.Field = (() => {
           if (new URLSearchParams(location.search).has('nogl')) throw new Error('?nogl');
           if (!window.WebGLRenderingContext) throw new Error('no WebGL in this browser');
           canvas.before(c);
-          const p = await (await import('./candy.js?v=2')).create({ canvas: c });
+          const p = await (await import('./candy.js?v=3')).create({ canvas: c });
           infos = await Promise.all(p.kinds.map(n => loadShape(n, 'shapes/chunky'))); // its own colliders (bat-candy, spike…)
           painter = p; look = how;
           c.addEventListener('webglcontextlost', () => strokes('the 3D canvas was lost'));
@@ -1067,14 +1071,23 @@ window.Field = (() => {
   }
   const gallery = slug => data.galleries.find(g => g.slug === slug && g.photos?.length);
 
-  /* one photo as <picture>: WebP with a JPEG fallback, every size in srcset */
-  function picture(g, p, sizes, { eager = false, alt } = {}){
+  /* smart framing: where a photo cropped to box aspect A (width / height) should sit, as CSS object-position.
+     p.focus = [x, y] (0..1) is the subject (worked out by tools/process.py or the Studio, or set by Tyler there).
+     The subject goes to the middle across and a third of the way down, as a photographer would frame it */
+  function focusPos(p, A){
+    const f = p.focus; if (!f) return '';
+    const r = p.w / p.h, cw = r > A ? A / r : 1, ch = r > A ? 1 : r / A; // the crop, as shares of the photo
+    const at = (c, size, lead) => size >= 1 ? 50 : Math.round(Math.min(1, Math.max(0, (c - size * lead) / (1 - size))) * 1000) / 10;
+    return `object-position:${at(f[0], cw, .5)}% ${at(f[1], ch, 1 / 3)}%`;
+  }
+  /* one photo as <picture>: WebP with a JPEG fallback, every size in srcset. crop: the box's aspect, if it crops */
+  function picture(g, p, sizes, { eager = false, alt, crop } = {}){
     const base = `img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-`;
     const set = ext => p.sizes.map(w => `${base}${w}.${ext} ${w}w`).join(', ');
     const webp = !p.fmt || p.fmt.includes('webp'); // Studio uploads from Safari are JPEG only ("fmt": ["jpg"])
     return `<picture>${webp ? `<source type="image/webp" srcset="${set('webp')}" sizes="${sizes}">` : ''}` +
       `<img src="${base}${p.sizes[0]}.jpg" srcset="${set('jpg')}" sizes="${sizes}" width="${p.w}" height="${p.h}"` +
-      ` alt="${esc(alt ?? (p.caption || g.title + ' photo'))}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" draggable="false"></picture>`;
+      `${crop ? ` style="${focusPos(p, crop)}"` : ''} alt="${esc(alt ?? (p.caption || g.title + ' photo'))}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" draggable="false"></picture>`;
   }
 
   /* ── the landing's loose prints: Tyler's photos, scattered (no overlaps, clear of the name and the footer) ── */
@@ -1117,14 +1130,14 @@ window.Field = (() => {
   }
   let st = 0, lastW = innerWidth;
   addEventListener('resize', () => { if (Math.abs(innerWidth - lastW) < 40 && innerWidth < 600) return; // phone toolbars
-    clearTimeout(st); st = setTimeout(() => { lastW = innerWidth; data && layScatter(); }, 200); });
+    clearTimeout(st); st = setTimeout(() => { lastW = innerWidth; data && scatter.childElementCount && layScatter(); }, 200); });
 
   /* ── Work: the galleries as cards ── */
   function renderWork(){
     grid.innerHTML = data.galleries.filter(g => g.photos?.length).map((g, i) => {
       const cover = g.photos.find(p => p.id === g.cover) || g.photos[0];
       return `<a class="card-g" href="#/g/${esc(g.slug)}"><div class="thumb" style="background:${hex(cover.c)}">` +
-        picture(g, cover, '(max-width: 543px) 100vw, (max-width: 860px) 50vw, 400px', { eager: i < 3, alt: '' }) +
+        picture(g, cover, '(max-width: 543px) 100vw, (max-width: 860px) 50vw, 400px', { eager: i < 3, alt: '', crop: 4 / 3 }) +
         `</div><p>${esc(g.title)}</p><p class="meta">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}</p></a>`;
     }).join('');
   }
@@ -1305,7 +1318,9 @@ window.Field = (() => {
   fetch('galleries.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('galleries.json ' + r.status); return r.json(); }).then(d => {
     data = d;
     if (d.site?.ink && /^#[0-9a-f]{6}$/i.test(d.site.ink)) document.documentElement.style.setProperty('--ink', d.site.ink);
-    renderWork(); show(); (document.fonts?.ready || Promise.resolve()).then(layScatter); // the name's real size first
+    renderWork(); show();
+    // the loose prints are a variant now (Tyler's call, 2026-12-22): ?prints shows them
+    if (new URLSearchParams(location.search).has('prints')) (document.fonts?.ready || Promise.resolve()).then(layScatter); // the name's real size first
     const look = new URLSearchParams(location.search).get('look') || d.site?.look || 'candy';
     Field.start(d.site?.ink, look, d.site?.cutouts || []);
   }).catch(err => {

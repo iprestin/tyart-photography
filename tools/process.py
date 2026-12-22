@@ -20,7 +20,7 @@ never touched, and entries are never deleted, because photos uploaded from the s
 on this Mac. To remove a photo, delete its entry in galleries.json and its files in img/.
 HEIC (iPhone) needs:  pip3 install pillow-heif
 """
-import io, json, re, sys
+import io, json, math, re, sys
 from pathlib import Path
 from PIL import Image, ImageCms, ImageOps
 
@@ -115,6 +115,36 @@ def avg_hex(im):
     return f"#{r:02x}{g:02x}{b:02x}"
 
 
+def focus_of(im):
+    """Where the subject is, as [x, y] from 0 to 1, for cropped spots (the covers on Work keep this point in frame).
+    Sports photos are a sharp athlete on a soft background, so: shrink to 96 px wide, measure sharpness (the
+    Laplacian, squared), blur it so a whole body counts more than one sharp edge, lean gently toward the middle,
+    take the strongest spot for x. For y (only tall photos lose top and bottom), keep near the top, where heads are:
+    tested on Tyler's 12, the sharpest spot is the body and centring on it cut heads off. Covers put the focus a third
+    of the way down their crop (index.html's focusPos). studio.html does the same."""
+    w = 96; h = max(1, round(im.height * w / im.width))
+    L = list(im.convert("L").resize((w, h), Image.Resampling.BOX).tobytes())
+    px = lambda x, y: L[min(h - 1, max(0, y)) * w + min(w - 1, max(0, x))]
+    S = [(4 * px(x, y) - px(x - 1, y) - px(x + 1, y) - px(x, y - 1) - px(x, y + 1)) ** 2 for y in range(h) for x in range(w)]
+    r = max(2, round(w * .08))
+    I = [[0.0] * (w + 1) for _ in range(h + 1)]  # integral image, for the box blur
+    for y in range(h):
+        row = 0.0
+        for x in range(w):
+            row += S[y * w + x]; I[y + 1][x + 1] = I[y][x + 1] + row
+    B = [0.0] * (w * h); best, bi = -1, 0
+    for y in range(h):
+        for x in range(w):
+            x0, x1, y0, y1 = max(0, x - r), min(w, x + r + 1), max(0, y - r), min(h, y + r + 1)
+            B[y * w + x] = (I[y1][x1] - I[y0][x1] - I[y1][x0] + I[y0][x0]) / ((x1 - x0) * (y1 - y0))
+            v = B[y * w + x] * math.exp(-(((x + .5) / w - .5) ** 2 + ((y + .5) / h - .45) ** 2) / (2 * .35 ** 2))
+            if v > best: best, bi = v, y * w + x
+    bx, by = bi % w, bi // w
+    # up and down only matters for tall photos (a 4:3 cover crops their top and bottom). Sharpness finds the body,
+    # not the head, and heads sit near the top of tall sports shots: keep the top, a little lower if the subject is
+    return [round((bx + .5) / w, 3), round(min(.3, max(.1, (by + .5) / h - .35)), 3)]
+
+
 def load_data():
     if DATA.exists():
         return json.loads(DATA.read_text())
@@ -156,6 +186,8 @@ def process(force=False):
                     p = OUT / slug / f"{pid}-{w}.{fmt}"
                     save(r, p, fmt); assert_clean(p)
             info = {"w": W if W <= WIDTHS[-1] else WIDTHS[-1], "h": round(H * min(W, WIDTHS[-1]) / W), "sizes": sizes, "c": avg_hex(im)}
+            if not entry or "focus" not in entry or entry.get("focusAuto", True):
+                info["focus"] = focus_of(im)  # a focus Tyler set by hand in the Studio is kept
             if entry:
                 entry.update(info)
             else:
@@ -164,6 +196,14 @@ def process(force=False):
                 g["cover"] = pid
             made += 1
             print(f"  {slug}/{pid}  {W}×{H} -> {', '.join(map(str, sizes))}")
+    # photos without a focus yet (older ones, or Studio uploads from before it existed): work it out from img/
+    for g in data["galleries"]:
+        for p in g["photos"]:
+            if "focus" not in p:
+                f = OUT / g["slug"] / f"{p['id']}-{p['sizes'][0]}.jpg"
+                if f.exists():
+                    with Image.open(f) as im: p["focus"] = focus_of(im.convert("RGB"))
+                    print(f"  focus {g['slug']}/{p['id']}: {p['focus']}")
     DATA.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
     print(f"done: {made} processed, {skipped} unchanged. galleries.json updated.")
 
