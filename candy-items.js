@@ -249,7 +249,7 @@ export function shoe(THREE, utils, o) {
   // laces (the spike options): short white bars across the vamp, sitting on the top line, the detail that reads "shoe"
   if (o.laces) {
     const bars = o.laces.at.map(x => {
-      const half = wd(x) * env(x) * o.laces.span, r = o.laces.r, y = yt(x) + .042 * lace(x) + r * .55;
+      const half = wd(x) * env(x) * o.laces.span, r = o.laces.r, y = yt(x) + .042 * lace(x) + r * .1; // seated on the shoe, not floating
       const g = lathe(THREE, [[-half, 0], [-half, r * .7], [-half + r * .3, r], [half - r * .3, r], [half, r * .7], [half, 0]], 14, 16, () => ({ groove: 0, panel: 0 }));
       const P = g.attributes.position; // the bar was built along x: turn it to run across the foot (z), then put it on top
       for (let i = 0; i < P.count; i++) { const a = P.getX(i), b = P.getY(i), c = P.getZ(i); P.setXYZ(i, x + c, y + b, a); }
@@ -419,7 +419,10 @@ export const ITEMS = {
   soccer:   { scale: .95, turn: [.35, -.4, .1], build: soccer },                 // 7,292 vertices
   baseball: { scale: .55, turn: [.5, -.6, .2], build: baseball },               // 3,612 ball + 4,320 stitches = 7,932
   bat:      { scale: 1.6, turn: [.6, -.32, 0], build: bat },                     // 4,226 vertices
-  spike:    { scale: 1.15, turn: [.38, -.4, 0], build: (T, u) => shoe(T, u, SPIKE) }, // body 104 × 68 + 2 = 7,074, pins 7 × 62 = 434: 7,508
+  // the running spike: option C since 2026-12-24 (volt yellow, white sole and laces, seen from the side). The first one
+  // (orange, no laces: "the slipper") is kept as spikeOld, out of the rotation
+  get spike(){ return SPIKE_OPTIONS.side; },
+  spikeOld: { scale: 1.15, turn: [.38, -.4, 0], build: (T, u) => shoe(T, u, SPIKE) }, // body 104 × 68 + 2 = 7,074, pins 7 × 62 = 434: 7,508
   // more gear (2026-12-22). Lathed pieces are built along x; turn stands them up (z ¼ turn) and tips them to the viewer
   volleyball: { scale: .95, turn: [.4, -.5, .2], build: volleyball },
   tennis:     { scale: .45, turn: [.5, .35, .1], build: tennis },

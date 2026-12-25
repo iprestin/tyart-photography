@@ -112,14 +112,14 @@ const ITER = [
     text: 'What a phone without WebGL sees (or one that drops the 3D): the same jelly in orange strokes.' },
 ];
 const KINDS = [['basketball', 'Basketball'], ['football', 'Football (brown)'], ['soccer', 'Soccer ball'], ['baseball', 'Baseball'],
-  ['bat-candy', 'Bat'], ['spike', 'Running spike'], ['volleyball', 'Volleyball'], ['tennis-ball', 'Tennis ball'],
+  ['bat-candy', 'Bat'], ['spike-c', 'Running spike (option C)'], ['volleyball', 'Volleyball'], ['tennis-ball', 'Tennis ball'],
   ['puck', 'Hockey puck'], ['stopwatch', 'Stopwatch']];
 const GEAR = [
   ...KINDS.map(([k, t]) => ({ id: 'only-' + k, tag: 'live', title: t, src: `./?only=${k}`, text: 'Only this piece, as it moves on the landing.' })),
   { id: 'silver', tag: 'study', title: 'The silver', src: './?only=soccer,baseball,basketball', wide: true, squash: true,
     text: 'Not a material: it\'s a ball folded through itself. The 3D model turns inside-out, you see its inside, and the gloss reflects like polished metal: white balls go silver, the basketball copper. Frozen mid-fold here.' },
   { id: 'shoes', tag: 'study', title: 'Spike options', src: './items.html?set=shoes',
-    text: 'Today\'s spike (the slipper) next to A sprint spike, B puffy toy spike, C side view and D a relay baton. White soles and laces are what make a shoe read.' },
+    text: 'The first spike (the slipper) next to A sprint spike, B puffy toy spike, C side view (chosen) and D a relay baton. White soles and laces are what make a shoe read.' },
   { id: 'items', tag: 'study', title: 'New pieces, review page', src: './items.html', text: 'Soccer ball, baseball, bat and spike as first built, side by side.' },
   { id: 'clay', tag: 'study', title: 'Clay studies', src: './clay.html',
     text: 'The claymorphism directions: glossy candy (chosen), fuzzy and jelly, puffy matte, soft pastel, pressed against glass.' },

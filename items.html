@@ -73,7 +73,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ITEMS, SPIKE_OPTIONS } from './candy-items.js?v=6';
+import { ITEMS, SPIKE_OPTIONS } from './candy-items.js?v=7';
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -178,9 +178,10 @@ const ALL = {
 const SHOES = new URLSearchParams(location.search).get('set') === 'shoes';
 if (SHOES) {
   for (const k of Object.keys(ALL)) if (k !== 'basketball') delete ALL[k];
-  Object.assign(ALL, { now: { ...ITEMS.spike, label: 'Today\'s spike (the slipper)' }, ...SPIKE_OPTIONS });
+  Object.assign(ALL, { now: { ...ITEMS.spikeOld, label: 'The first spike (the slipper)' }, ...SPIKE_OPTIONS });
+  ALL.side = { ...SPIKE_OPTIONS.side, label: 'C · Spike, side view (chosen, on the landing)' };
   document.querySelector('.intro h1').textContent = 'Spike options';
-  document.querySelector('.intro p').innerHTML = 'Today\'s spike, three new shoes and a relay baton, in the landing\'s candy look, next to the basketball for scale. Drag to turn them. Pick a letter.';
+  document.querySelector('.intro p').innerHTML = 'The first spike, three new shoes and a relay baton (C was chosen), in the landing\'s candy look, next to the basketball for scale. Drag to turn them. Pick a letter.';
 }
 
 /* one renderer off screen; each cell keeps its own 2D canvas */

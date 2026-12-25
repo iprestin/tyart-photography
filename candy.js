@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ITEMS } from './candy-items.js?v=4'; // soccer ball, baseball, bat, running spike
+import { ITEMS } from './candy-items.js?v=7'; // soccer ball, baseball, bat, running spike
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -32,13 +32,14 @@ const LOOK = {
     lace: { color: '#ffffff', roughness: .3, clearcoat: .8, clearcoatRoughness: .2, sheen: .3, sheenColor: '#ffffff' } },
 };
 /* every kind on the landing, by its collider's name in shapes/chunky/ → where its model comes from */
-const FROM_ITEMS = { soccer: 'soccer', baseball: 'baseball', 'bat-candy': 'bat', spike: 'spike',
+const FROM_ITEMS = { soccer: 'soccer', baseball: 'baseball', 'bat-candy': 'bat', 'spike-c': 'spike', // spike-c.svg traces option C's side outline (spike.svg was the slipper's)
+ 
   volleyball: 'volleyball', 'tennis-ball': 'tennis', puck: 'puck', stopwatch: 'stopwatch' };
 // the traffic cone was dropped from the rotation (2026-12-24, "what sport is that"); its model stays in candy-items.js
 export const KINDS = [...Object.keys(LOOK), ...Object.keys(FROM_ITEMS)];
 /* how bendy each kind looks (1 = all the jelly's local wobble). Balls squish; a bat or a shoe that bends
    like a noodle reads as broken, so they mostly keep their shape and squash as a whole */
-const STIFF = { 'bat-candy': .2, spike: .35, cone: .4, puck: .55, stopwatch: .55 };
+const STIFF = { 'bat-candy': .2, 'spike-c': .35, cone: .4, puck: .55, stopwatch: .55 };
 const stiffOf = kind => STIFF[kind] ?? 1;
 const scaleOf = kind => LOOK[kind]?.scale ?? ITEMS[FROM_ITEMS[kind]]?.scale ?? 1;
 
@@ -235,6 +236,13 @@ function model(kind) {
     g.setAttribute('aRest', g.attributes.position.clone()); // the pattern coordinates: never bent
     g.applyMatrix4(turn); g.computeVertexNormals();          // the pose it's seen in
     const pos = g.attributes.position;
+  }
+  // centre the posed model on its bounding box, so it lines up with its collider (centred the same way). Lopsided
+  // models (the spike: pins below, a low heel above) were otherwise squashed into the collider
+  const box = new THREE.Box3(); for (const p of parts) { p.geo.computeBoundingBox(); box.union(p.geo.boundingBox); }
+  const mid = box.getCenter(new THREE.Vector3()); mid.z = 0;
+  for (const p of parts) {
+    p.geo.translate(-mid.x, -mid.y, 0); const pos = p.geo.attributes.position;
     for (let i = 0; i < pos.count; i++) { hx = Math.max(hx, Math.abs(pos.getX(i))); hy = Math.max(hy, Math.abs(pos.getY(i))); }
   }
   return { kind, parts, hx, hy, bound: null };
