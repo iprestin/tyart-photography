@@ -70,7 +70,7 @@
    query: the address's ?query for an archived copy (frames made from a string have none of their own) */
 const NOW = [
   { id: 'now', tag: 'live', title: 'The landing, now', src: './',
-    text: 'Glossy candy equipment on pfv5 jelly, eleven kinds now, a random mix each visit. No photos (Tyler\'s call). The name is a hard wall.' },
+    text: 'Glossy candy equipment on pfv5 jelly, ten kinds now, a random mix each visit. No photos (Tyler\'s call). The name is a hard wall.' },
   { id: 'phone', tag: 'live', title: 'The landing on a phone', src: './', phone: true,
     text: 'No wall on phones: the equipment passes over the name instead of being squeezed round it.' },
   { id: 'work', tag: 'live', title: 'Work', src: './#/work',
@@ -106,14 +106,14 @@ const ITER = [
     text: 'Photos scattered behind the equipment. The name only pushed single particles, so the spike could wrap a letter.' },
   { id: 'prints-now', tag: 'variant', title: '8 · Loose prints, hard wall (?prints)', src: './?prints',
     text: 'The photos-behind-the-equipment version with every fix. Tyler passed on it, so it moved off the main page.' },
-  { id: 'gear', tag: 'variant', title: '9 · More gear', src: './?only=volleyball,tennis-ball,puck,cone,stopwatch',
-    text: 'Volleyball, tennis ball, hockey puck, traffic cone and stopwatch join the mix: eleven kinds in all.' },
+  { id: 'gear', tag: 'variant', title: '9 · More gear', src: './?only=volleyball,tennis-ball,puck,stopwatch',
+    text: 'Volleyball, tennis ball, hockey puck and stopwatch join the mix: ten kinds in all. (A traffic cone was tried and dropped.)' },
   { id: 'nogl', tag: 'variant', title: 'Fallback: no 3D', src: './?nogl',
     text: 'What a phone without WebGL sees (or one that drops the 3D): the same jelly in orange strokes.' },
 ];
 const KINDS = [['basketball', 'Basketball'], ['football', 'Football (brown)'], ['soccer', 'Soccer ball'], ['baseball', 'Baseball'],
   ['bat-candy', 'Bat'], ['spike', 'Running spike'], ['volleyball', 'Volleyball'], ['tennis-ball', 'Tennis ball'],
-  ['puck', 'Hockey puck'], ['cone', 'Traffic cone'], ['stopwatch', 'Stopwatch']];
+  ['puck', 'Hockey puck'], ['stopwatch', 'Stopwatch']];
 const GEAR = [
   ...KINDS.map(([k, t]) => ({ id: 'only-' + k, tag: 'live', title: t, src: `./?only=${k}`, text: 'Only this piece, as it moves on the landing.' })),
   { id: 'silver', tag: 'study', title: 'The silver', src: './?only=soccer,baseball,basketball', wide: true, squash: true,

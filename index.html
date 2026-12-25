@@ -1015,7 +1015,7 @@ window.Field = (() => {
           if (new URLSearchParams(location.search).has('nogl')) throw new Error('?nogl');
           if (!window.WebGLRenderingContext) throw new Error('no WebGL in this browser');
           canvas.before(c);
-          const p = await (await import('./candy.js?v=3')).create({ canvas: c });
+          const p = await (await import('./candy.js?v=4')).create({ canvas: c });
           infos = await Promise.all(p.kinds.map(n => loadShape(n, 'shapes/chunky'))); // its own colliders (bat-candy, spike…)
           painter = p; look = how;
           c.addEventListener('webglcontextlost', () => strokes('the 3D canvas was lost'));
