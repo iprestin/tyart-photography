@@ -183,7 +183,8 @@ export const SHOE = {
   width: [[-1, .15], [-.8, .23], [-.45, .27], [0, .31], [.3, .345], [.55, .325], [.8, .25], [.93, .16], [1, .09]],
 };
 export function shoe(THREE, utils, o) {
-  const yb = curve(SHOE.sole), ytRaw = curve(SHOE.upper), wd = curve(SHOE.width);
+  const C = o.shape || SHOE; // a shoe can bring its own curves (the spike options below)
+  const yb = curve(C.sole), ytRaw = curve(C.upper), wd = curve(C.width);
   const yt = x => ytRaw(x) + (o.collar || 0) * smooth(-.25, -.75, x);
   // end rounding: heel and toe close to a soft point
   const env = x => { const a = x > 0 ? .7 : .78, u = (Math.abs(x) - a) / (1 - a); return u > 0 ? Math.sqrt(Math.max(0, 1 - u * u)) : 1; };
@@ -241,10 +242,22 @@ export function shoe(THREE, utils, o) {
     g.rotateX(Math.PI); // point down
     g.translate(px, y0, z0); pegs.push(g);
   }
-  return [
+  const out = [
     { geo: body, mat: o.mat },
     { geo: utils.mergeGeometries(pegs), mat: o.pegMat },
   ];
+  // laces (the spike options): short white bars across the vamp, sitting on the top line, the detail that reads "shoe"
+  if (o.laces) {
+    const bars = o.laces.at.map(x => {
+      const half = wd(x) * env(x) * o.laces.span, r = o.laces.r, y = yt(x) + .042 * lace(x) + r * .55;
+      const g = lathe(THREE, [[-half, 0], [-half, r * .7], [-half + r * .3, r], [half - r * .3, r], [half, r * .7], [half, 0]], 14, 16, () => ({ groove: 0, panel: 0 }));
+      const P = g.attributes.position; // the bar was built along x: turn it to run across the foot (z), then put it on top
+      for (let i = 0; i < P.count; i++) { const a = P.getX(i), b = P.getY(i), c = P.getZ(i); P.setXYZ(i, x + c, y + b, a); }
+      return g;
+    });
+    out.push({ geo: utils.mergeGeometries(bars), mat: o.laceMat || { params: { color: '#ffffff', roughness: .3, clearcoat: .8, clearcoatRoughness: .2, sheen: .3, sheenColor: '#ffffff' }, groove: ['#000000', 0, 0], rim: ['#ffffff', .15] } });
+  }
+  return out;
 }
 
 const SPIKE = {
@@ -255,6 +268,42 @@ const SPIKE = {
   mat: { params: { color: '#ff5a1f', roughness: .28, clearcoat: .8, clearcoatRoughness: .15, sheen: .5, sheenColor: '#ffc0a0', sheenRoughness: .4 },
     groove: ['#a82a05', .7, .22], rim: ['#ffb08a', .35], panel: '#b8300a' },
   pegMat: { params: { color: '#d6dae0', metalness: .9, roughness: .25, clearcoat: .3, clearcoatRoughness: .2 }, groove: ['#000000', 0, 0], rim: ['#ffffff', .12] },
+};
+
+/* ═══ spike options (2026-12-24): the current spike read as a slipper. Three shoes and a baton to choose from,
+   shown on items.html?set=shoes. Every shoe gets a white sole (the panel), which is what makes a shoe read at a glance ═══ */
+const PINS = { segs: 10, profile: [[0, -.004], [.045, 0], [.045, .016], [.03, .03], [.021, .04], [.014, .11], [.004, .13], [0, .131]],
+  at: [[.1, .55], [.32, .62], [.54, .6], [.75, .5], [.22, -.55], [.44, -.6], [.65, -.52]] };
+const SILVER = { params: { color: '#d6dae0', metalness: .9, roughness: .25, clearcoat: .3, clearcoatRoughness: .2 }, groove: ['#000000', 0, 0], rim: ['#ffffff', .12] };
+const upperMat = (color, sheen, groove, rim) => ({ params: { color, roughness: .26, clearcoat: .85, clearcoatRoughness: .14, sheen: .5, sheenColor: sheen, sheenRoughness: .4 },
+  groove: [groove, .65, .2], rim: [rim, .35], panel: '#f6f5f0' });
+export const SPIKE_OPTIONS = {
+  // A: a sleek sprint spike. Taller heel and ankle, a real toe spring, a white sole, longer pins
+  sprint: { label: 'A · Sprint spike', scale: 1.15, turn: [.3, -.42, 0], build: (T, u) => shoe(T, u, {
+    shape: { sole: [[-1, -.27], [-.85, -.36], [-.5, -.39], [0, -.4], [.4, -.38], [.7, -.31], [.9, -.2], [1, -.12]],
+             upper: [[-1, .08], [-.92, .22], [-.8, .24], [-.62, .11], [-.45, .11], [-.25, .15], [0, .11], [.3, .03], [.6, -.05], [.85, -.1], [1, -.12]],
+             width: SHOE.width },
+    soleT: .1, plate: .02, pegs: PINS, laces: { at: [-.2, -.08, .04, .16, .28], span: .5, r: .03 }, mat: upperMat('#ff5a1f', '#ffc0a0', '#a82a05', '#ffb08a'), pegMat: SILVER }) },
+  // B: a puffy toy sneaker with pins: tall and round, a thick white sole. Reads as "shoe" from anywhere
+  puffy: { label: 'B · Puffy toy spike', scale: 1.1, turn: [.3, -.5, 0], build: (T, u) => shoe(T, u, {
+    shape: { sole: [[-1, -.36], [-.8, -.46], [-.4, -.48], [0, -.48], [.4, -.47], [.75, -.43], [.95, -.35], [1, -.28]],
+             upper: [[-1, .12], [-.9, .34], [-.78, .38], [-.6, .2], [-.45, .21], [-.2, .25], [.1, .19], [.4, .09], [.7, .01], [.9, -.08], [1, -.18]],
+             width: [[-1, .2], [-.8, .3], [-.45, .33], [0, .36], [.35, .4], [.6, .39], [.85, .32], [.97, .2], [1, .12]] },
+    soleT: .17, plate: 0, laces: { at: [-.18, -.05, .08, .21], span: .5, r: .038 }, pegs: { ...PINS, at: [[.15, .55], [.45, .6], [.72, .45], [.3, -.55], [.6, -.5]] },
+    mat: upperMat('#3d6cf5', '#b9caff', '#1f3fae', '#9fb6ff'), pegMat: SILVER }) },
+  // C: option A seen straight from the side, in volt yellow: the clearest silhouette (heel, opening, toe spring, pins)
+  side: { label: 'C · Spike, side view', scale: 1.15, turn: [.06, 0, 0], build: (T, u) => shoe(T, u, {
+    shape: { sole: [[-1, -.27], [-.85, -.36], [-.5, -.39], [0, -.4], [.4, -.38], [.7, -.31], [.9, -.2], [1, -.12]],
+             upper: [[-1, .08], [-.92, .22], [-.8, .24], [-.62, .11], [-.45, .11], [-.25, .15], [0, .11], [.3, .03], [.6, -.05], [.85, -.1], [1, -.12]],
+             width: SHOE.width },
+    soleT: .1, plate: .02, pegs: PINS, laces: { at: [-.2, -.08, .04, .16, .28], span: .5, r: .03 }, mat: upperMat('#d7f23a', '#f6ffb0', '#7f9a00', '#f2ff9a'), pegMat: SILVER }) },
+  // D: not a shoe: a relay baton, track's other icon. A glossy tube with white grip bands
+  baton: { label: 'D · Relay baton (instead of a shoe)', scale: 1.3, turn: [.5, -.3, .35], build: T => {
+    const geo = lathe(T, [[-1, 0], [-1, .13], [-.985, .16], [-.96, .17], [.96, .17], [.985, .16], [1, .13], [1, 0]], 60, 48, x => ({
+      groove: Math.max(profile(Math.abs(Math.abs(x) - .62), .02), profile(Math.abs(Math.abs(x) - .78), .02)),
+      panel: clamp01(.5 + Math.min(Math.abs(x) - .62, .78 - Math.abs(x)) / .01) }));
+    return [{ geo, mat: { params: { color: '#ff3d7f', roughness: .24, clearcoat: .9, clearcoatRoughness: .12, sheen: .4, sheenColor: '#ffc0d6', sheenRoughness: .4 },
+      groove: ['#b0124a', .6, .12], rim: ['#ffa0c0', .35], panel: '#fbfbf7' } }]; } },
 };
 
 /* ═══ more gear (2026-12-22): volleyball, tennis ball, hockey puck, traffic cone, stopwatch ═══ */
