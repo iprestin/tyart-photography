@@ -129,11 +129,16 @@
     .overlay { position: fixed; inset: 0; z-index: 5; display: flex; align-items: center; justify-content: center;
       opacity: 0; pointer-events: none; transition: opacity .25s; }
     .overlay.open { opacity: 1; pointer-events: auto; }
-    .card { background: #fff; padding: 48px 44px; max-width: 440px; width: 90%; box-shadow: 0 8px 40px rgba(0,0,0,.12);
+    .card { background: #fff; padding: 48px 44px; max-width: 580px; width: 90%; box-shadow: 0 8px 40px rgba(0,0,0,.12);
       font-size: 13px; line-height: 1.7; }
     .card h2 { font-size: 11px; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 14px; }
-    .links { list-style: none; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
-    .copy { margin-top: 22px; font-size: 11px; color: var(--grey); }
+    /* tidied after prestinartis.com's Info (2026-12-29): one line, the links in a row, a quiet copyright */
+    .card .lede { font-size: 14px; line-height: 1.5; }
+    .links { list-style: none; margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; font-size: 14px; }
+    .links .ig-link { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+    .links .ig-link svg { width: 17px; height: 17px; }
+    .links .about { font-weight: bold; text-decoration: none; }
+    .copy { margin-top: 30px; font-size: 11px; color: #bbb; }
     /* hovering the Instagram link (mouse only) shows his live profile, from Instagram's own embed (as on prestinartis.com):
        followers, posts and the grid stay current on their own. Touch screens just follow the link */
     #ig-preview { position: fixed; z-index: 8; width: 340px; height: 374px; border-radius: 8px; overflow: hidden;
@@ -849,6 +854,40 @@ window.Field = (() => {
   const MB_MS = 280; let mb = null, quietPF = 0, restored = false, animOnly = false;
   const mbSpring = t => t <= 0 ? 0 : t >= 1 ? 1 : Math.pow(2, -10*t)*Math.sin((t*10 - .75)*(2*Math.PI/3)) + 1;
   function cancelMB(){ if (!mb) return; for (const n of world.nodes) { n._animX = null; n._animY = null; } mb = null; }
+  // the twist each shape gets in the ease: the angle between where it is and its rest pose
+  const twistOf = d => { let cross = 0, dot = 0;
+    d.g.nodes.forEach((n, i) => { const fx = d.from[i].x - d.cx, fy = d.from[i].y - d.cy, tx = n.x - d.cx, ty = n.y - d.cy, m = Math.hypot(fx,fy)*Math.hypot(tx,ty) || .001;
+      cross += (fx*ty - fy*tx)/m; dot += (fx*tx + fy*ty)/m; });
+    return Math.atan2(cross, dot); };
+  /* one shape at a time (2026-12-29): pfv5 only settles when everything is still, and with several pieces of
+     equipment something usually isn't, so a squashed ball could stay squashed. A shape that's been calm for 45
+     frames (~0.75 s) and is bent by more than 2.5% of its size springs back on its own, with the same ease */
+  function bentBy(g){
+    const N = g.nodes, mx = N.reduce((s,n) => s + n.ox, 0)/N.length, my = N.reduce((s,n) => s + n.oy, 0)/N.length;
+    let cross = 0, dot = 0;
+    for (const n of N) { const ax = n.ox - mx, ay = n.oy - my, bx = n.x - g.cx, by = n.y - g.cy; cross += ax*by - ay*bx; dot += ax*bx + ay*by; }
+    const a = Math.atan2(cross, dot), co = Math.cos(a), si = Math.sin(a); let e = 0;
+    for (const n of N) { const ax = n.ox - mx, ay = n.oy - my; e += Math.hypot(g.cx + ax*co - ay*si - n.x, g.cy + ax*si + ay*co - n.y); }
+    return e / N.length / (g.w || 1);
+  }
+  function settleOne(g){
+    const d = { g, cx: g.cx, cy: g.cy, from: g.nodes.map(n => ({ x: n.x, y: n.y })) };
+    const mx = g.nodes.reduce((s,n) => s + n.ox, 0)/g.nodes.length, my = g.nodes.reduce((s,n) => s + n.oy, 0)/g.nodes.length;
+    for (const n of g.nodes) { n.x = g.cx + (n.ox - mx); n.y = g.cy + (n.oy - my); n.vx = 0; n.vy = 0; }
+    g.update(); d.da = twistOf(d); d.start = performance.now();
+    (mb ||= { start: d.start, glyphs: [] }).glyphs.push(d);
+  }
+  function calmCheck(){
+    for (const g of world.glyphs) {
+      if (g === world.drag?.glyph || g.wait > 0) { g._calm = 0; continue; }
+      let v = 0; for (const n of g.nodes) v = Math.max(v, n.vx*n.vx + n.vy*n.vy);
+      g._calm = v < .02 ? (g._calm || 0) + 1 : 0;
+      // a shape folded through itself never goes calm (its springs keep fighting the fold), so badly bent for 90 frames
+      // (~1.5 s) also springs back. The silver look (a fold) now shows for a moment, then the ball pops back
+      const bent = bentBy(g); g._bent = bent > .12 ? (g._bent || 0) + 1 : 0;
+      if (((g._calm === 45 && bent > .025) || g._bent === 90) && !mb?.glyphs.some(d => d.g === g)) { settleOne(g); g._bent = 0; }
+    }
+  }
   function popDeformed(){
     for (const g of world.glyphs) {
       if (g === world.drag?.glyph) continue;
@@ -859,10 +898,11 @@ window.Field = (() => {
   }
   function tickMB(){
     if (!mb) return;
-    const t = (performance.now() - mb.start)/MB_MS;
-    if (t >= 1) { for (const n of world.nodes) { n._animX = null; n._animY = null; } mb = null; return; }
-    const s = mbSpring(t);
+    const now = performance.now();
+    mb.glyphs = mb.glyphs.filter(d => { const done = (now - (d.start ?? mb.start))/MB_MS >= 1; if (done) for (const n of d.g.nodes) { n._animX = null; n._animY = null; } return !done; });
+    if (!mb.glyphs.length) { mb = null; return; }
     for (const d of mb.glyphs) {
+      const t = (now - (d.start ?? mb.start))/MB_MS, s = mbSpring(t);
       const amp = Math.min(Math.abs(d.da)*1.4, .18), dir = d.da >= 0 ? 1 : -1;
       const extra = dir*amp*Math.exp(-5*t)*Math.sin(3.2*Math.PI*t), co = Math.cos(extra), si = Math.sin(extra);
       d.g.nodes.forEach((n, i) => { const px = d.from[i].x + (n.x - d.from[i].x)*s, py = d.from[i].y + (n.y - d.from[i].y)*s, dx = px - d.cx, dy = py - d.cy;
@@ -873,18 +913,16 @@ window.Field = (() => {
     raf = 0;
     if (document.hidden || !world) { prev = 0; return; }
     const dt = prev ? t - prev : STEP; prev = t;
-    if (!animOnly) { acc += Math.min(dt, 50); let n = 0; while (acc >= STEP && n < 3) { tickPF(); acc -= STEP; n++; } }
+    if (!animOnly) { acc += Math.min(dt, 50); let n = 0; while (acc >= STEP && n < 3) { tickPF(); acc -= STEP; n++; } calmCheck(); }
     tickMB(); draw();
     const still = !world.drag && !pfBusy && world.energy < .08;
     quietPF = still ? quietPF + 1 : 0;
     if (!restored && quietPF === 38) {
       const glyphs = world.glyphs.filter(g => g !== world.drag?.glyph).map(g => ({ g, cx: g.cx, cy: g.cy, from: g.nodes.map(n => ({ x: n.x, y: n.y })) }));
       popDeformed(); restored = true;
-      for (const d of glyphs) { let cross = 0, dot = 0;
-        d.g.nodes.forEach((n, i) => { const fx = d.from[i].x - d.cx, fy = d.from[i].y - d.cy, tx = n.x - d.cx, ty = n.y - d.cy, m = Math.hypot(fx,fy)*Math.hypot(tx,ty) || .001;
-          cross += (fx*ty - fy*tx)/m; dot += (fx*tx + fy*ty)/m; });
-        d.da = Math.atan2(cross, dot); }
-      mb = { start: performance.now(), glyphs };
+      const now = performance.now();
+      for (const d of glyphs) { d.da = twistOf(d); d.start = now; }
+      cancelMB(); mb = { start: now, glyphs };
     }
     // snap again as it falls asleep: the two steps after the settle can leave a few px of bend, which would stay
     // (the settle's ease reads the live positions, so this lands smoothly inside it)
@@ -1032,6 +1070,7 @@ window.Field = (() => {
   resize();
   return {
     get world(){ return world; }, // for poking at in the console
+    bentBy: g => bentBy(g),
     wake: () => wake(),
     get painter(){ return painter; },
     async start(color, how, cutouts = []){
@@ -1297,10 +1336,12 @@ window.Field = (() => {
   function renderInfo(){
     const s = data.site || {};
     const igURL = `https://www.instagram.com/${encodeURIComponent(s.instagram || '')}/`;
-    const ig = s.instagram ? `<li><a class="ig-link" href="${igURL}" target="_blank" rel="noopener">Instagram: @${esc(s.instagram)}</a></li>` : '';
+    const ig = s.instagram ? `<li><a class="ig-link" href="${igURL}" target="_blank" rel="noopener" aria-label="Instagram: @${esc(s.instagram)}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>${esc(s.instagram)}</a></li>` : '';
     const mail = s.email ? `<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>` : '';
-    info.querySelector('.card').innerHTML = `<h2>${esc(s.name || 'Ty Art Photography')}</h2><p>${esc(s.about || '')}</p>` +
-      `<ul class="links">${mail}${ig}</ul><p class="copy">© ${new Date().getFullYear()} Tyler Artis. All photographs all rights reserved.</p>`;
+    // one line here (the bio's first sentence); the whole bio is on the About page
+    const lede = (s.about || '').match(/^.*?[.!?](\s|$)/)?.[0].trim() || s.about || '';
+    info.querySelector('.card').innerHTML = `<p class="lede">${esc(lede)}</p>` +
+      `<ul class="links">${mail}${ig}<li><a class="about" href="about/">About Me</a></li></ul><p class="copy">© ${new Date().getFullYear()} Tyler Artis</p>`;
   }
   info.addEventListener('click', e => { if (e.target === info) location.hash = '#/'; });
   // the footer's Info is a real link to /about/ (a page search engines can index); a plain click opens the overlay as before
