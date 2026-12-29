@@ -225,6 +225,8 @@ def write_sitemap(data):
     from xml.sax.saxutils import escape
     imgs = []
     for g in data.get("galleries", []):
+        if g.get("hidden"):  # an unpublished holding folder: only the Studio shows it
+            continue
         for ph in g.get("photos", []):
             if not ph.get("sizes"):
                 continue

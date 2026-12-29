@@ -1412,6 +1412,7 @@ window.Field = (() => {
   addEventListener('hashchange', show);
 
   fetch('galleries.json', { cache: 'no-cache' }).then(r => { if (!r.ok) throw new Error('galleries.json ' + r.status); return r.json(); }).then(d => {
+    d.galleries = (d.galleries || []).filter(g => !g.hidden); // hidden galleries (unpublished holding folders) exist only in the Studio
     data = d;
     if (d.site?.ink && /^#[0-9a-f]{6}$/i.test(d.site.ink)) document.documentElement.style.setProperty('--ink', d.site.ink);
     renderWork(); show();

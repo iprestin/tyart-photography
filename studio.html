@@ -97,6 +97,7 @@
     .t-img .cover.on { background: var(--ink); color: #fff; }
     .t-img .frame { position: absolute; left: 42px; top: 4px; height: 34px; padding: 0 8px; background: rgba(255,255,255,.9); border-radius: 2px; font-size: 11px; color: #555; letter-spacing: .04em; }
     .t-img .frame.set { color: var(--ink); }
+    .t-img .mv { position: absolute; right: 4px; bottom: 4px; height: 30px; padding: 0 8px; background: rgba(255,255,255,.9); border-radius: 2px; font-size: 11px; color: #555; letter-spacing: .04em; }
     /* the framer hugs the photo exactly (no letterboxing), so the dot and the box line up with it */
     .framer { position: relative; display: table; margin: 6px auto 14px; overflow: hidden; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
     .framer img { display: block; max-width: 100%; max-height: 46vh; width: auto; height: auto; -webkit-user-drag: none; }
@@ -140,6 +141,10 @@
     .sum-pics img, .sum-pics canvas { display: block; margin-top: 6px; height: 150px; width: auto; box-shadow: 0 0 0 1px var(--line); }
     .sum-pics canvas { aspect-ratio: 1200/630; }
     #sheet-card { max-width: min(640px, 92vw); }
+
+    .hid { display: inline-block; align-self: flex-start; margin: 2px 0; font-size: 10px; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #999; padding: 1px 6px; vertical-align: 1px; }
+    .hide-row { display: flex; gap: 8px; align-items: center; margin: 14px 0 4px; font-size: 12px; color: var(--grey); }
+    .move-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
     /* publish sheet, toast */
     .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; padding: 18px; }
@@ -380,7 +385,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
         const c = g.photos.find(p => p.id === g.cover) || g.photos[0];
         return `<li class="gal" data-k="${i}"><span class="handle" aria-hidden="true">⠿</span>
           <a class="g-thumb" href="#/g/${esc(g.slug)}">${c ? `<img src="${esc(thumb(g, c))}" alt="" loading="lazy" style="${focusPos(c, 4 / 3)}">` : ''}</a>
-          <a class="g-txt" href="#/g/${esc(g.slug)}"><b>${esc(g.title || 'Untitled')}</b><span class="quiet">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}${g.photos.length ? '' : ' · hidden until it has photos'}</span></a>
+          <a class="g-txt" href="#/g/${esc(g.slug)}"><b>${esc(g.title || 'Untitled')}</b>${g.hidden ? '<span class="hid">Unpublished · not on the site</span>' : ''}<span class="quiet">${g.photos.length} photo${g.photos.length === 1 ? '' : 's'}${g.photos.length ? '' : ' · hidden until it has photos'}</span></a>
           <span class="arrows"><button data-act="up" data-i="${i}" aria-label="Move up" ${i ? '' : 'disabled'}>↑</button><button data-act="down" data-i="${i}" aria-label="Move down" ${i < n - 1 ? '' : 'disabled'}>↓</button></span></li>`;
       }).join('')}</ol>` : `<p class="empty">No galleries yet.</p>`);
   }
@@ -394,6 +399,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
         <input type="text" class="title-in" data-f="title" value="${esc(g.title)}" placeholder="Gallery name"></label>
       <label class="field"><span class="quiet">A line under the name (optional)</span>
         <textarea data-f="note" rows="1" placeholder="e.g. Varsity season, 2026">${esc(g.note || '')}</textarea></label>
+      <label class="hide-row"><input type="checkbox" data-act="hide" ${g.hidden ? 'checked' : ''}> Unpublished: keep this gallery off the site (a holding folder; move photos out of it with Move)</label>
       <div class="drop" id="drop">
         <label class="btn ink">+ Add photos<input type="file" id="files" accept="image/*,.heic,.heif" multiple hidden></label>
         <span class="quiet">or drop them here. Location, camera and date details are removed before anything is saved.</span>
@@ -416,6 +422,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       <span class="handle" aria-hidden="true">⠿</span>
       <button class="frame${p.focusAuto === false ? ' set' : ''}" data-act="frame" title="Choose what stays in view when this photo is cropped (the cover on Work)">Frame</button>
       <button class="cover${cover ? ' on' : ''}" data-act="cover" title="Use as the gallery's cover on Work">${cover ? 'Cover' : 'Make cover'}</button>
+      <button class="mv" data-act="move" title="Move this photo to another gallery">Move</button>
       <button class="x" data-act="del-photo" aria-label="Delete photo">×</button>
       <span class="n">${i + 1}</span>${p._new ? '<span class="new">New</span>' : ''}</div>
       <textarea data-f="caption" rows="2" placeholder="Caption">${esc(p.caption || '')}</textarea></li>`;
@@ -469,6 +476,27 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     const alt = esc((p.caption ? p.caption + ', p' : 'P') + 'hotographed by Tyler Artis');
     return `<picture>\n` + ((p.fmt || ['webp', 'jpg']).includes('webp') ? `        <source type="image/webp" srcset="${set('webp')}" sizes="${S}">\n` : '') +
       `        <img src="${base}-${main}.jpg" srcset="${set('jpg')}"\n          sizes="${S}" width="${p.w}" height="${p.h}" alt="${alt}">\n      </picture>`;
+  }
+  /* moving a photo between galleries: its files move too (on publish, the same file contents under the new
+     gallery's folder, no re-upload), and the About / preview choice follows it */
+  let moving = null;
+  function mover(g, p){
+    moving = { g, p };
+    sheetCard.innerHTML = `<h2 class="label">Move this photo to</h2><div class="move-list">${draft.galleries.filter(x => x !== g).map(x =>
+      `<button class="btn" data-s="move-to" data-slug="${esc(x.slug)}">${esc(x.title || 'Untitled')}${x.hidden ? ' (unpublished)' : ''}</button>`).join('')}</div>
+      <div class="sheet-acts" style="margin-top:18px"><button class="btn" data-s="close">Cancel</button></div>`;
+    sheetEl.hidden = false;
+  }
+  function moveTo(g, p, to){
+    const oldRef = `${g.slug}/${p.id}`, id = uniquePhotoId(to, p.id);
+    g.photos.splice(g.photos.indexOf(p), 1);
+    if (g.cover === p.id) g.cover = '';
+    if (p._new) { // not uploaded yet: just re-label its files
+      const f = {}; for (const [k, v] of Object.entries(p._files)) f[k.replace(`img/${g.slug}/${p.id}-`, `img/${to.slug}/${id}-`)] = v; p._files = f;
+    } else p._from ||= oldRef;
+    if (p._from === `${to.slug}/${id}`) delete p._from; // moved back where it started
+    p.id = id; to.photos.push(p);
+    for (const k of ['aboutPhoto', 'sharePhoto']) if (draft.site[k] === oldRef) draft.site[k] = `${to.slug}/${id}`;
   }
   let picking = null;
   function picker(k){
@@ -546,6 +574,8 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, g = currentGal();
     if (act === 'pick') { picker(b.dataset.k); return; }
+    if (act === 'hide') { g.hidden = b.checked || undefined; if (!g.hidden) delete g.hidden; status(); return; }
+    if (act === 'move') { mover(g, g.photos.find(p => p.id === b.closest('.tile').dataset.id)); return; }
     if (act === 'new-gal') {
       const ng = { slug: uniqueSlug('new-gallery'), title: '', note: '', cover: '', photos: [] };
       draft.galleries.push(ng); location.hash = `#/g/${ng.slug}`;
@@ -759,7 +789,11 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     const now = new Map(), was = new Map();
     draft.galleries.forEach(g => g.photos.forEach(p => now.set(keyOf(g, p), { g, p })));
     base.galleries.forEach(g => g.photos.forEach(p => was.set(keyOf(g, p), { g, p })));
-    const put = {}, del = [];
+    const put = {}, del = [], moves = {};
+    for (const { g, p } of now.values()) if (p._from && !p._new) {
+      const [fs, fid] = p._from.split('/');
+      for (const w of p.sizes) for (const ext of p.fmt || ['webp', 'jpg']) moves[`img/${g.slug}/${p.id}-${w}.${ext}`] = `img/${fs}/${fid}-${w}.${ext}`;
+    }
     for (const { p } of now.values()) if (p._new) Object.assign(put, p._files);
     for (const [k, { g, p }] of was) if (!now.has(k))
       for (const w of p.sizes) for (const ext of p.fmt || ['webp', 'jpg']) del.push(`img/${g.slug}/${p.id}-${w}.${ext}`);
@@ -770,6 +804,8 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       for (const w of p.sizes) for (const ext of p.fmt || ['webp', 'jpg']) del.push(`img/site/${p.id}-${w}.${ext}`);
     const lines = [];
     const added = [...now.values()].filter(x => x.p._new).length, removed = [...was.keys()].filter(k => !now.has(k)).length;
+    const moved = [...now.values()].filter(x => x.p._from && !x.p._new);
+    if (moved.length) lines.push(`${moved.length} photo${moved.length > 1 ? 's' : ''} moved (${[...new Set(moved.map(x => x.g.title || 'Untitled'))].map(t => 'to ' + t).join(', ')})`);
     if (added) lines.push(`${added} new photo${added > 1 ? 's' : ''} (${Object.keys(put).length} files)`);
     if (removed) lines.push(`${removed} photo${removed > 1 ? 's' : ''} removed (${del.length} files)`);
     const bg = new Map(base.galleries.map(g => [g.slug, g]));
@@ -793,7 +829,12 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     for (const [k, name] of Object.entries(SITE_FIELDS)) if ((B[k] || '') !== (S[k] || '')) lines.push(`${name} changed`);
     if (B.aboutPhoto !== S.aboutPhoto) lines.push('New About page photo');
     if (B.sharePhoto !== S.sharePhoto) lines.push('New link preview');
-    return { put, del, lines };
+    // a moved photo isn't "removed" from its old gallery as far as the summary goes
+    const movedFrom = new Set(moved.map(x => x.p._from));
+    const ri = lines.findIndex(l => / removed \(/.test(l));
+    if (ri >= 0) { const n = [...was.keys()].filter(k => !now.has(k) && !movedFrom.has(k)).length; if (n) lines[ri] = `${n} photo${n > 1 ? 's' : ''} removed`; else lines.splice(ri, 1); }
+    for (const b of base.galleries) { const g = gal(b.slug); if (g && !!g.hidden !== !!b.hidden) lines.push(`${g.title}: ${g.hidden ? 'now unpublished (off the site)' : 'now on the site'}`); }
+    return { put, del, lines, moves };
   }
   const sheetEl = $('#sheet'), sheetCard = $('#sheet-card');
 
@@ -860,8 +901,9 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   }
   sheetEl.addEventListener('click', async e => {
     const s = e.target.closest('[data-s]')?.dataset.s;
+    if (s === 'move-to' && moving) { const to = gal(e.target.closest('[data-slug]').dataset.slug); moveTo(moving.g, moving.p, to); toast(`Moved to ${to.title || 'Untitled'}`); moving = null; sheetEl.hidden = true; route(); status(); return; }
     if (s === 'pick') { draft.site[picking] = e.target.closest('[data-ref]').dataset.ref; picking = null; sheetEl.hidden = true; route(); status(); return; }
-    if (!framing && (e.target === sheetEl || s === 'close')) { picking = null; sheetEl.hidden = true; return; }
+    if (!framing && (e.target === sheetEl || s === 'close')) { picking = null; moving = null; sheetEl.hidden = true; return; }
     if (s === 'json') { const o = $('#json-out'); o.hidden = !o.hidden; o.textContent = JSON.stringify(clean(draft), null, 2); }
     if (s === 'go') publish(e.target);
     if (framing && (s === 'frame-done' || s === 'frame-cancel' || e.target === sheetEl)) {
@@ -875,7 +917,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   // sitemap.xml, as tools/process.py writes it: the home page, with every photo as a Google image entry
   function sitemapXML(d){
     const SITE = 'https://tyartphotography.com/', x = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
-    const imgs = d.galleries.flatMap(g => g.photos.filter(p => p.sizes?.length).map(p =>
+    const imgs = d.galleries.filter(g => !g.hidden).flatMap(g => g.photos.filter(p => p.sizes?.length).map(p =>
       `    <image:image><image:loc>${x(`${SITE}img/${g.slug}/${p.id}-${Math.max(...p.sizes)}.jpg`)}</image:loc><image:caption>${x(p.caption || `${g.title}, photographed by Tyler Artis`)}</image:caption></image:image>`));
     return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  <url>\n    <loc>${SITE}</loc>\n${imgs.join('\n')}\n  </url>\n  <url><loc>${SITE}about/</loc></url>\n</urlset>\n`;
   }
@@ -886,9 +928,15 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     try {
       say('Checking the site hasn\'t changed since you opened the Studio…');
       if (JSON.stringify(await remoteJSON()) !== JSON.stringify(base)) throw new Error('The site changed since you opened the Studio (maybe from another device). Copy your captions somewhere, reload, and redo them.');
-      const { put, del } = changes(), br = encodeURIComponent(CONNECT.branch);
+      const { put, del, moves } = changes(), br = encodeURIComponent(CONNECT.branch);
       const ref = await gh(`/git/ref/heads/${br}`), head = ref.object.sha, commit = await gh(`/git/commits/${head}`);
       const kept = keptExtras(); if (kept.length) draft.site.photos = kept; else delete draft.site.photos;
+      if (Object.keys(moves).length) { // the moved photos' files: same contents, new folder
+        say('Moving photos…');
+        const all = await gh(`/git/trees/${commit.tree.sha}?recursive=1`), sha = new Map(all.tree.map(t => [t.path, t.sha]));
+        for (const [to, from] of Object.entries(moves)) { if (!sha.has(from)) throw new Error('missing file ' + from); }
+        var moveTree = Object.entries(moves).map(([to, from]) => ({ path: to, mode: '100644', type: 'blob', sha: sha.get(from) }));
+      }
       const extra = await siteFiles(say); Object.assign(put, extra.blobs); del.push(...extra.del);
       const tree = [], paths = Object.keys(put);
       for (const [i, path] of paths.entries()) {
@@ -900,13 +948,15 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       tree.push({ path: 'galleries.json', mode: '100644', type: 'blob', content: json });
       for (const [path, content] of Object.entries(extra.text)) tree.push({ path, mode: '100644', type: 'blob', content });
       tree.push({ path: 'sitemap.xml', mode: '100644', type: 'blob', content: sitemapXML(clean(draft)) }); // so Google finds new photos
-      for (const path of del) tree.push({ path, mode: '100644', type: 'blob', sha: null });
+      const keep = new Set(Object.keys(moves)); // a photo moved back onto its old path isn't deleted
+      for (const path of del) if (!keep.has(path)) tree.push({ path, mode: '100644', type: 'blob', sha: null });
+      if (typeof moveTree !== 'undefined') tree.push(...moveTree);
       say('Saving…');
       const t = await gh('/git/trees', { method: 'POST', body: JSON.stringify({ base_tree: commit.tree.sha, tree }) });
       const c = await gh('/git/commits', { method: 'POST', body: JSON.stringify({ message: 'Studio: ' + (changes().lines.join('; ') || 'edits').slice(0, 200), tree: t.sha, parents: [head] }) });
       await gh(`/git/refs/heads/${br}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
       base = clean(draft);
-      draft.galleries.forEach(g => g.photos.forEach(p => { delete p._new; delete p._files; }));
+      draft.galleries.forEach(g => g.photos.forEach(p => { delete p._new; delete p._files; delete p._from; }));
       (draft.site.photos || []).forEach(p => { delete p._new; delete p._files; });
       sheetEl.hidden = true; route(); toast('Published. The site updates in about a minute.');
     } catch (err) { msg.style.color = '#b00'; say(err.message); btn.disabled = false; }
