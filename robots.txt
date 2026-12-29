@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /studio.html
+Disallow: /lab.html
+Disallow: /items.html
+Disallow: /clay.html
+Disallow: /archive/
+
+Sitemap: https://tyartphotography.com/sitemap.xml

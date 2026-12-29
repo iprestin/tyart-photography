@@ -4,8 +4,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>TY ART PHOTOGRAPHY</title>
-  <meta name="description" content="Ty Art Photography: sports photography by Tyler Artis.">
+  <title>Ty Art Photography · Tyler Artis, sports photographer</title>
+  <meta name="description" content="Ty Art Photography: sports photography by Tyler Artis. Football, track and field, and creative work.">
+  <link rel="canonical" href="https://tyartphotography.com/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ty Art Photography">
+  <meta property="og:title" content="Ty Art Photography">
+  <meta property="og:description" content="Ty Art Photography: sports photography by Tyler Artis. Football, track and field, and creative work.">
+  <meta property="og:url" content="https://tyartphotography.com/">
+  <meta property="og:image" content="https://tyartphotography.com/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TY ART PHOTOGRAPHY with glossy 3D sports equipment around it">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://tyartphotography.com/#person","name":"Tyler Artis","jobTitle":"Sports photographer","url":"https://tyartphotography.com/","email":"mailto:tyler@tyartphotography.com","image":"https://tyartphotography.com/og.png","sameAs":["https://www.instagram.com/tyartis_photography/"]},{"@type":"WebSite","@id":"https://tyartphotography.com/#site","name":"Ty Art Photography","url":"https://tyartphotography.com/","publisher":{"@id":"https://tyartphotography.com/#person"}}]}</script>
   <meta name="theme-color" content="#ffffff">
   <!-- three.js, only fetched for ?look=candy (candy.js imports it) -->
   <script type="importmap">
@@ -1056,7 +1068,7 @@ window.Field = (() => {
   const sheet = $('#sheet'), workView = $('#work-view'), grid = workView.querySelector('.grid'), galView = $('#gallery-view');
   const viewer = $('#viewer'), track = viewer.querySelector('.v-track'), info = $('#info');
   const workBtn = $('#work-btn');
-  const TITLE = document.title;
+  const HOME_TITLE = document.title, TITLE = 'Ty Art Photography'; // the landing keeps the long title (search), the rest use the short one
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
   const hex = c => /^#[0-9a-f]{3,8}$/i.test(c || '') ? c : '#ece9e2';
   let data = null, view = { name: 'home' }, galSlug = null, galWidth = 0, listScroll = 0;
@@ -1300,7 +1312,7 @@ window.Field = (() => {
     info.setAttribute('aria-hidden', String(!info.classList.contains('open')));
     if (next.name === 'info') renderInfo();
 
-    if (next.name !== 'viewer') document.title = next.name === 'gallery' ? `${gallery(next.slug).title} · ${TITLE}` : next.name === 'work' ? `Work · ${TITLE}` : TITLE;
+    if (next.name !== 'viewer') document.title = next.name === 'gallery' ? `${gallery(next.slug).title} · ${TITLE}` : next.name === 'work' ? `Work · ${TITLE}` : HOME_TITLE;
   }
   function restart(el){ el.style.animation = 'none'; el.offsetHeight; el.style.animation = ''; }
 
