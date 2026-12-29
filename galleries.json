@@ -2,7 +2,7 @@
   "site": {
     "name": "Ty Art Photography",
     "tagline": "Sports photography",
-    "about": "Tyler Artis is a Seattle-based photographer working in athletics and lifestyle. Shooting as Ty Art, he covers football, track and field and the culture around the game: the sideline, the celebration and the portrait after the whistle.",
+    "about": "Tyler is a Seattle-based photographer specializing in athletics and lifestyle. Shooting as Ty Art, he covers football, track and field and the culture around the game: the sideline, the celebration and the portrait after the whistle.",
     "email": "tyler@tyartphotography.com",
     "instagram": "tyartis_photography",
     "ink": "#FF4F00",
@@ -11,6 +11,76 @@
     "shareImage": "og-2.png"
   },
   "galleries": [
+    {
+      "slug": "track-and-field",
+      "title": "Track & Field",
+      "note": "",
+      "cover": "01-the-jump",
+      "photos": [
+        {
+          "id": "01-the-jump",
+          "caption": "",
+          "w": 2110,
+          "h": 2696,
+          "sizes": [
+            800,
+            1600,
+            2110
+          ],
+          "c": "#c38e72",
+          "focus": [
+            0.557,
+            0.248
+          ]
+        },
+        {
+          "id": "02-the-roar",
+          "caption": "",
+          "w": 2160,
+          "h": 2880,
+          "sizes": [
+            800,
+            1600,
+            2160
+          ],
+          "c": "#5e322b",
+          "focus": [
+            0.557,
+            0.154
+          ]
+        },
+        {
+          "id": "03-the-flag",
+          "caption": "",
+          "w": 1365,
+          "h": 1820,
+          "sizes": [
+            800,
+            1365
+          ],
+          "c": "#724140",
+          "focus": [
+            0.307,
+            0.193
+          ]
+        },
+        {
+          "id": "04-the-walk",
+          "caption": "",
+          "w": 1440,
+          "h": 960,
+          "sizes": [
+            800,
+            1440
+          ],
+          "c": "#848484",
+          "focus": [
+            0.495,
+            0.173
+          ]
+        }
+      ]
+    },
     {
       "slug": "football",
       "title": "Football",
@@ -93,76 +163,6 @@
           "focus": [
             0.495,
             0.1
-          ]
-        }
-      ]
-    },
-    {
-      "slug": "track-and-field",
-      "title": "Track & Field",
-      "note": "",
-      "cover": "01-the-jump",
-      "photos": [
-        {
-          "id": "01-the-jump",
-          "caption": "",
-          "w": 2110,
-          "h": 2696,
-          "sizes": [
-            800,
-            1600,
-            2110
-          ],
-          "c": "#c38e72",
-          "focus": [
-            0.557,
-            0.248
-          ]
-        },
-        {
-          "id": "02-the-roar",
-          "caption": "",
-          "w": 2160,
-          "h": 2880,
-          "sizes": [
-            800,
-            1600,
-            2160
-          ],
-          "c": "#5e322b",
-          "focus": [
-            0.557,
-            0.154
-          ]
-        },
-        {
-          "id": "03-the-flag",
-          "caption": "",
-          "w": 1365,
-          "h": 1820,
-          "sizes": [
-            800,
-            1365
-          ],
-          "c": "#724140",
-          "focus": [
-            0.307,
-            0.193
-          ]
-        },
-        {
-          "id": "04-the-walk",
-          "caption": "",
-          "w": 1440,
-          "h": 960,
-          "sizes": [
-            800,
-            1440
-          ],
-          "c": "#848484",
-          "focus": [
-            0.495,
-            0.173
           ]
         }
       ]
