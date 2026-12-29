@@ -1,4 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://tyartphotography.com/</loc><lastmod>2026-12-29</lastmod></url>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://tyartphotography.com/</loc>
+    <image:image><image:loc>https://tyartphotography.com/img/football/01-touchdown-run-2046.jpg</image:loc><image:caption>Football, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/football/02-sideline-catch-1440.jpg</image:loc><image:caption>Football, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/football/03-lift-1364.jpg</image:loc><image:caption>Football, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/football/04-night-celebration-2400.jpg</image:loc><image:caption>Football, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/football/05-trophy-2160.jpg</image:loc><image:caption>Football, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/track-and-field/01-the-jump-2110.jpg</image:loc><image:caption>Track &amp; Field, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/track-and-field/02-the-roar-2160.jpg</image:loc><image:caption>Track &amp; Field, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/track-and-field/03-the-flag-1365.jpg</image:loc><image:caption>Track &amp; Field, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/track-and-field/04-the-walk-1440.jpg</image:loc><image:caption>Track &amp; Field, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/creative/01-poster-2160.jpg</image:loc><image:caption>Creative, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/creative/02-thermal-1440.jpg</image:loc><image:caption>Creative, photographed by Tyler Artis</image:caption></image:image>
+    <image:image><image:loc>https://tyartphotography.com/img/creative/03-stage-2046.jpg</image:loc><image:caption>Creative, photographed by Tyler Artis</image:caption></image:image>
+  </url>
 </urlset>

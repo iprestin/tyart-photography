@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeVertices, mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ITEMS } from './candy-items.js?v=7'; // soccer ball, baseball, bat, running spike
+import { ITEMS } from './candy-items.js?v=8'; // soccer ball, baseball, bat, running spike
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
@@ -264,7 +264,8 @@ export async function create({ canvas }) {
   const catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ color: '#5a3a5a', opacity: .17 }));
   catcher.receiveShadow = true; scene.add(catcher);
 
-  const models = Object.fromEntries(KINDS.map(k => [k, model(k)]));
+  // models are built the first time a shape of that kind appears (3–8 of the 10 per visit), not all up front
+  const models = {}; const modelOf = k => models[k] ??= (KINDS.includes(k) ? model(k) : null);
   const inst = new Map(); // glyph → its meshes and uniforms
   let W = 0, H = 0, ratio = 1, lowered = false;
 
@@ -302,7 +303,7 @@ export async function create({ canvas }) {
   }
 
   function bind(g){
-    const M = models[g.char]; if (!M || g.nodes.length > MAX_NODES) return null;
+    const M = modelOf(g.char); if (!M || g.nodes.length > MAX_NODES) return null;
     if (!M.bound || M.bound.count !== g.nodes.length) M.bound = bindKind(M, g);
     const bend = bendUniforms(); bend.uNode.value.set(M.bound.rest); bend.uN.value = M.bound.count;
     const meshes = M.parts.map((p, k) => {
@@ -359,8 +360,11 @@ export async function create({ canvas }) {
     paint(world, w, h, r){
       size(w, h, r); watch();
       const order = [...world.glyphs].sort((p, q) => p.z - q.z);
-      let deepest = 0;
+      let deepest = 0, built = 0;
       order.forEach((g, i) => {
+        // building a kind's model is the slow part (~50 ms): at most one new kind a frame, so the first frames don't
+        // freeze. A shape whose kind isn't built yet waits a frame or two; they're still popping in, one after another
+        if (!(g.char in models) && built++) return;
         let b = inst.get(g); if (b === undefined) { b = bind(g); inst.set(g, b); }
         if (!b) return;
         bend(g, b, i * 2); // later (grabbed) shapes sit a hair in front

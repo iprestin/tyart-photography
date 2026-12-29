@@ -205,6 +205,7 @@ def process(force=False):
                     with Image.open(f) as im: p["focus"] = focus_of(im.convert("RGB"))
                     print(f"  focus {g['slug']}/{p['id']}: {p['focus']}")
     DATA.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+    write_sitemap(data)
     print(f"done: {made} processed, {skipped} unchanged. galleries.json updated.")
 
 
@@ -213,6 +214,27 @@ def check():
     for p in files:
         assert_clean(p)
     print(f"ok: {len(files)} published images, none carry metadata")
+
+
+SITE = "https://tyartphotography.com/"
+
+
+def write_sitemap(data):
+    """sitemap.xml: the home page and, as Google image entries, every photo at its largest size, so the photos can show
+    beside the site in search results. studio.html's sitemapXML() writes the same file when Tyler publishes."""
+    from xml.sax.saxutils import escape
+    imgs = []
+    for g in data.get("galleries", []):
+        for ph in g.get("photos", []):
+            if not ph.get("sizes"):
+                continue
+            url = f"{SITE}img/{g['slug']}/{ph['id']}-{max(ph['sizes'])}.jpg"
+            cap = ph.get("caption") or f"{g.get('title', '')}, photographed by Tyler Artis"
+            imgs.append(f"    <image:image><image:loc>{escape(url)}</image:loc><image:caption>{escape(cap)}</image:caption></image:image>")
+    xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
+           '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
+           f'  <url>\n    <loc>{SITE}</loc>\n' + "\n".join(imgs) + '\n  </url>\n</urlset>\n')
+    (ROOT / "sitemap.xml").write_text(xml)
 
 
 if __name__ == "__main__":

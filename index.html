@@ -19,7 +19,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://tyartphotography.com/#person","name":"Tyler Artis","jobTitle":"Sports photographer","url":"https://tyartphotography.com/","email":"mailto:tyler@tyartphotography.com","image":"https://tyartphotography.com/og.png","sameAs":["https://www.instagram.com/tyartis_photography/"]},{"@type":"WebSite","@id":"https://tyartphotography.com/#site","name":"Ty Art Photography","url":"https://tyartphotography.com/","publisher":{"@id":"https://tyartphotography.com/#person"}}]}</script>
   <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <!-- three.js, only fetched for ?look=candy (candy.js imports it) -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" crossorigin>
+  <link rel="preload" href="galleries.json" as="fetch" crossorigin>
   <script type="importmap">
   { "imports": {
       "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -610,6 +616,13 @@ window.Field = (() => {
   // The older looks stay reachable: ?look=line (the first landing), ?look=real, ?jelly=pf
   const LOOK_Q = new URLSearchParams(location.search).get('look');
   const CANDY = !LOOK_Q || LOOK_Q === 'candy';
+  // the 3D code starts loading now, beside galleries.json, instead of after it
+  const loadCandy = () => import('./candy.js?v=9');
+  let CANDY_JS = CANDY && !new URLSearchParams(location.search).has('nogl') && window.WebGLRenderingContext ? loadCandy() : null;
+  CANDY_JS?.catch(() => {}); // a failure is handled (and shown as strokes) where it's awaited
+  // its colliders too, as soon as the module says which (they used to wait for the renderer to be built)
+  let CANDY_SHAPES = CANDY_JS?.then(m => Promise.all(m.KINDS.map(n => loadShape(n, 'shapes/chunky'))));
+  CANDY_SHAPES?.catch(() => {});
   const PF = CANDY || new URLSearchParams(location.search).get('jelly') === 'pf';
   ArtisType.Glyph.spacing = PF ? .6 : 1.15;
   // ?jelly=pf uses shapes/chunky/: colliders drawn like Prestin's bubble letters (measured on his live pfv5: 9-21 particles a
@@ -1017,7 +1030,7 @@ window.Field = (() => {
     get painter(){ return painter; },
     async start(color, how, cutouts = []){
       if (color) ink = color;
-      infos = await Promise.all(SHAPES.map(n => loadShape(n, PF ? 'shapes/chunky' : 'shapes')));
+      if (how !== 'candy') infos = await Promise.all(SHAPES.map(n => loadShape(n, PF ? 'shapes/chunky' : 'shapes')));
       if (how === 'candy') {
         /* fallback: no 3D (no WebGL, three.js didn't load, or the phone drops the 3D canvas later) → the same jelly
            with orange strokes, as ?jelly=pf. ?nogl forces it, for testing */
@@ -1027,11 +1040,14 @@ window.Field = (() => {
           if (new URLSearchParams(location.search).has('nogl')) throw new Error('?nogl');
           if (!window.WebGLRenderingContext) throw new Error('no WebGL in this browser');
           canvas.before(c);
-          const p = await (await import('./candy.js?v=7')).create({ canvas: c });
-          infos = await Promise.all(p.kinds.map(n => loadShape(n, 'shapes/chunky'))); // its own colliders (bat-candy, spike…)
+          const mod = await (CANDY_JS ||= loadCandy());
+          // the renderer and its colliders (bat-candy, spike-c…) at the same time
+          CANDY_SHAPES ||= Promise.all(mod.KINDS.map(n => loadShape(n, 'shapes/chunky')));
+          const p = await mod.create({ canvas: c });
+          infos = await CANDY_SHAPES;
           painter = p; look = how;
           c.addEventListener('webglcontextlost', () => strokes('the 3D canvas was lost'));
-        } catch (err) { strokes(err.message || err); }
+        } catch (err) { if (!infos?.length) infos = await Promise.all(SHAPES.map(n => loadShape(n, 'shapes/chunky'))); strokes(err.message || err); }
       } else if (how === 'real') {
         look = how;
         const art = PF ? await Promise.all(SHAPES.map(n => loadShape(n, 'shapes', false))) : infos; // pictures: the detailed drawings, same frame
@@ -1331,6 +1347,17 @@ window.Field = (() => {
     data = d;
     if (d.site?.ink && /^#[0-9a-f]{6}$/i.test(d.site.ink)) document.documentElement.style.setProperty('--ink', d.site.ink);
     renderWork(); show();
+    // for search: the photos, as an image gallery by Tyler (Google reads JSON-LD added by script), so it has his photos
+    // to show beside the site in results. The image entries in sitemap.xml say the same
+    try {
+      const SITE = 'https://tyartphotography.com/', imgs = d.galleries.flatMap(g => g.photos.filter(p => p.sizes?.length).map(p => ({
+        '@type': 'ImageObject', contentUrl: `${SITE}img/${g.slug}/${p.id}-${Math.max(...p.sizes)}.jpg`,
+        caption: p.caption || g.title, creator: { '@id': SITE + '#person' }, creditText: 'Tyler Artis', copyrightNotice: '© Tyler Artis' })));
+      const ld = document.createElement('script'); ld.type = 'application/ld+json';
+      ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'ImageGallery', '@id': SITE + '#work', name: 'Ty Art Photography: work',
+        url: SITE, author: { '@id': SITE + '#person' }, primaryImageOfPage: imgs[0], image: imgs });
+      document.head.append(ld);
+    } catch {}
     // the loose prints are a variant now (Tyler's call, 2026-12-22): ?prints shows them
     if (new URLSearchParams(location.search).has('prints')) (document.fonts?.ready || Promise.resolve()).then(layScatter); // the name's real size first
     const look = new URLSearchParams(location.search).get('look') || d.site?.look || 'candy';
