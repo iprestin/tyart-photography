@@ -233,7 +233,8 @@ def write_sitemap(data):
             imgs.append(f"    <image:image><image:loc>{escape(url)}</image:loc><image:caption>{escape(cap)}</image:caption></image:image>")
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n'
-           f'  <url>\n    <loc>{SITE}</loc>\n' + "\n".join(imgs) + '\n  </url>\n</urlset>\n')
+           f'  <url>\n    <loc>{SITE}</loc>\n' + "\n".join(imgs) + '\n  </url>\n'
+           f'  <url><loc>{SITE}about/</loc></url>\n</urlset>\n')
     (ROOT / "sitemap.xml").write_text(xml)
 
 

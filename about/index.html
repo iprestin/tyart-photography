@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<!-- © 2026 Tyler Artis. Photographs all rights reserved. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>About · Ty Art Photography, Seattle-based athletics and lifestyle photographer</title>
+  <meta name="description" content="Tyler Artis (Ty Art) is a Seattle-based photographer working in athletics and lifestyle: football, track and field, and the people around the game.">
+  <link rel="canonical" href="https://tyartphotography.com/about/">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="../favicon.ico" sizes="48x48">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <meta property="og:type" content="profile">
+  <meta property="og:site_name" content="Ty Art Photography">
+  <meta property="og:title" content="About · Ty Art Photography">
+  <meta property="og:description" content="Tyler Artis (Ty Art) is a Seattle-based photographer working in athletics and lifestyle.">
+  <meta property="og:url" content="https://tyartphotography.com/about/">
+  <meta property="og:image" content="https://tyartphotography.com/img/track-and-field/02-the-roar-1600.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","url":"https://tyartphotography.com/about/","name":"About · Ty Art Photography","mainEntity":{"@type":"Person","@id":"https://tyartphotography.com/#person","name":"Tyler Artis","alternateName":["Ty Art","Ty Artis","Ty Art Photography"],"jobTitle":"Photographer","description":"Seattle-based photographer working in athletics and lifestyle.","knowsAbout":["Sports photography","Athletics","Lifestyle photography","Football","Track and field"],"homeLocation":{"@type":"Place","name":"Seattle, Washington"},"url":"https://tyartphotography.com/","email":"mailto:tyler@tyartphotography.com","image":"https://tyartphotography.com/img/track-and-field/02-the-roar-1600.jpg","sameAs":["https://www.instagram.com/tyartis_photography/"]}}</script>
+  <style>
+    :root { color-scheme: light; --grey: #777; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: sans-serif; color: #111; background: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+    a { color: inherit; }
+    header { text-align: center; padding: 44px 20px 0; }
+    header a { text-decoration: none; display: inline-block; }
+    .word { display: block; font: 900 clamp(40px, 8vw, 96px)/.82 "Arial Black", "Helvetica Neue", Helvetica, sans-serif; letter-spacing: -.03em; }
+    .sub { display: block; margin-top: 1.1em; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; }
+    main { flex: 1; width: min(1040px, 100%); margin: 0 auto; padding: 56px 22px 100px;
+      display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; align-items: start; }
+    .photo img { display: block; width: 100%; height: auto; }
+    h1 { font-size: 11px; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 18px; }
+    .bio { font-size: 17px; line-height: 1.6; max-width: 34em; }
+    .links { list-style: none; margin-top: 28px; font-size: 13px; line-height: 2; }
+    .more { display: inline-block; margin-top: 28px; font-size: 13px; }
+    .copy { margin-top: 36px; font-size: 11px; color: var(--grey); }
+    footer { position: sticky; bottom: 0; padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px)); background: #fff;
+      display: grid; grid-template-columns: 1fr auto 1fr; font-size: 11px; letter-spacing: .04em; }
+    footer a { text-decoration: none; } footer :last-child { justify-self: end; }
+    @media (max-width: 760px) { main { grid-template-columns: 1fr; gap: 32px; padding-top: 40px; } }
+    /* Instagram: the live profile on hover (mouse only), as on the home page */
+    #ig-preview { position: fixed; z-index: 8; width: 340px; height: 374px; border-radius: 8px; overflow: hidden;
+      background: #fff; box-shadow: 0 8px 40px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    #ig-preview.show { opacity: 1; pointer-events: auto; }
+    #ig-preview iframe { width: 100%; height: 100%; border: 0; }
+  </style>
+</head>
+<body>
+  <header><a href="../"><span class="word">TY ART</span><span class="sub">Photography</span></a></header>
+  <main>
+    <div class="photo">
+      <picture>
+        <source type="image/webp" srcset="../img/track-and-field/02-the-roar-800.webp 800w, ../img/track-and-field/02-the-roar-1600.webp 1600w" sizes="(max-width: 760px) 100vw, 440px">
+        <img src="../img/track-and-field/02-the-roar-1600.jpg" srcset="../img/track-and-field/02-the-roar-800.jpg 800w, ../img/track-and-field/02-the-roar-1600.jpg 1600w"
+          sizes="(max-width: 760px) 100vw, 440px" width="2160" height="2880" alt="A sprinter roaring after a race, photographed by Tyler Artis">
+      </picture>
+    </div>
+    <div>
+      <h1>About</h1>
+      <!-- the bio is site.about in galleries.json (Tyler edits it in the Studio); this copy is for search engines and no-JS visitors -->
+      <p class="bio" id="bio">Tyler Artis is a Seattle-based photographer working in athletics and lifestyle. Shooting as Ty Art, he covers football, track and field and the culture around the game: the sideline, the celebration and the portrait after the whistle.</p>
+      <ul class="links">
+        <li><a id="mail" href="mailto:tyler@tyartphotography.com">tyler@tyartphotography.com</a></li>
+        <li><a class="ig-link" id="ig" href="https://www.instagram.com/tyartis_photography/" target="_blank" rel="noopener">Instagram: @tyartis_photography</a></li>
+      </ul>
+      <a class="more" href="../#/work">See the work →</a>
+      <p class="copy">© <span id="yr">2026</span> Tyler Artis. All photographs all rights reserved.</p>
+    </div>
+  </main>
+  <footer><a href="../">Sports Photography</a><a href="../#/work">Work</a><a href="./" aria-current="page">Info</a></footer>
+  <div id="ig-preview" aria-hidden="true"></div>
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  // the current bio, email and Instagram from galleries.json, so Studio edits show here too
+  fetch('../galleries.json', { cache: 'no-cache' }).then(r => r.json()).then(d => {
+    const s = d.site || {};
+    if (s.about) document.getElementById('bio').textContent = s.about;
+    if (s.email) { const m = document.getElementById('mail'); m.href = 'mailto:' + s.email; m.textContent = s.email; }
+    if (s.instagram) { const a = document.getElementById('ig'); a.href = `https://www.instagram.com/${encodeURIComponent(s.instagram)}/`; a.textContent = 'Instagram: @' + s.instagram; }
+  }).catch(() => {});
+  const igBox = document.getElementById('ig-preview'); let igHide = 0;
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const a = e.target.closest?.('.ig-link');
+    if (a) {
+      clearTimeout(igHide);
+      if (!igBox.firstChild) igBox.innerHTML = `<iframe src="${a.href.replace(/\/?$/, '/')}embed/" title="Instagram" loading="lazy"></iframe>`;
+      const r = a.getBoundingClientRect(), W = 340, H = 374, m = 12;
+      const top = r.top - H - m > 8 ? r.top - H - m : Math.min(innerHeight - H - 8, r.bottom + m);
+      igBox.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px';
+      igBox.style.top = Math.max(8, top) + 'px';
+      igBox.classList.add('show');
+    } else if (e.target.closest?.('#ig-preview')) clearTimeout(igHide);
+    else igHide = setTimeout(() => igBox.classList.remove('show'), 250);
+  });
+</script>
+</body>
+</html>

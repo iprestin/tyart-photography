@@ -741,7 +741,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     const SITE = 'https://tyartphotography.com/', x = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
     const imgs = d.galleries.flatMap(g => g.photos.filter(p => p.sizes?.length).map(p =>
       `    <image:image><image:loc>${x(`${SITE}img/${g.slug}/${p.id}-${Math.max(...p.sizes)}.jpg`)}</image:loc><image:caption>${x(p.caption || `${g.title}, photographed by Tyler Artis`)}</image:caption></image:image>`));
-    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  <url>\n    <loc>${SITE}</loc>\n${imgs.join('\n')}\n  </url>\n</urlset>\n`;
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n  <url>\n    <loc>${SITE}</loc>\n${imgs.join('\n')}\n  </url>\n  <url><loc>${SITE}about/</loc></url>\n</urlset>\n`;
   }
 
   async function publish(btn){

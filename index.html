@@ -4,20 +4,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Ty Art Photography · Tyler Artis, sports photographer</title>
-  <meta name="description" content="Ty Art Photography: sports photography by Tyler Artis. Football, track and field, and creative work.">
+  <title>Ty Art Photography · Tyler Artis, Seattle athletics and lifestyle photographer</title>
+  <meta name="description" content="Ty Art Photography: Tyler Artis, a Seattle-based photographer working in athletics and lifestyle. Football, track and field, and the culture around the game.">
   <link rel="canonical" href="https://tyartphotography.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ty Art Photography">
   <meta property="og:title" content="Ty Art Photography">
-  <meta property="og:description" content="Ty Art Photography: sports photography by Tyler Artis. Football, track and field, and creative work.">
+  <meta property="og:description" content="Ty Art Photography: Tyler Artis, a Seattle-based photographer working in athletics and lifestyle. Football, track and field, and the culture around the game.">
   <meta property="og:url" content="https://tyartphotography.com/">
   <meta property="og:image" content="https://tyartphotography.com/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="TY ART PHOTOGRAPHY with glossy 3D sports equipment around it">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://tyartphotography.com/#person","name":"Tyler Artis","alternateName":["Ty Art","Ty Artis","Ty Art Photography"],"jobTitle":"Sports photographer","url":"https://tyartphotography.com/","email":"mailto:tyler@tyartphotography.com","image":"https://tyartphotography.com/og.png","sameAs":["https://www.instagram.com/tyartis_photography/"]},{"@type":"WebSite","@id":"https://tyartphotography.com/#site","name":"Ty Art Photography","alternateName":["Ty Art","TY ART","tyartphotography.com"],"url":"https://tyartphotography.com/","publisher":{"@id":"https://tyartphotography.com/#person"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Person","@id":"https://tyartphotography.com/#person","name":"Tyler Artis","alternateName":["Ty Art","Ty Artis","Ty Art Photography"],"jobTitle":"Photographer","description":"Seattle-based photographer working in athletics and lifestyle.","knowsAbout":["Sports photography","Athletics","Lifestyle photography"],"homeLocation":{"@type":"Place","name":"Seattle, Washington"},"url":"https://tyartphotography.com/","email":"mailto:tyler@tyartphotography.com","image":"https://tyartphotography.com/og.png","sameAs":["https://www.instagram.com/tyartis_photography/"]},{"@type":"WebSite","@id":"https://tyartphotography.com/#site","name":"Ty Art Photography","alternateName":["Ty Art","TY ART","tyartphotography.com"],"url":"https://tyartphotography.com/","publisher":{"@id":"https://tyartphotography.com/#person"}}]}</script>
   <meta name="theme-color" content="#ffffff">
   <link rel="icon" href="favicon.ico" sizes="48x48">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -187,7 +187,7 @@
   <footer>
     <a href="#/" id="home-link">Sports Photography</a>
     <button id="work-btn" aria-expanded="false" aria-controls="sheet">Work</button>
-    <a href="#/info" id="info-link">Info</a>
+    <a href="about/" id="info-link">Info</a>
   </footer>
 
 <script>
@@ -1303,6 +1303,8 @@ window.Field = (() => {
       `<ul class="links">${mail}${ig}</ul><p class="copy">© ${new Date().getFullYear()} Tyler Artis. All photographs all rights reserved.</p>`;
   }
   info.addEventListener('click', e => { if (e.target === info) location.hash = '#/'; });
+  // the footer's Info is a real link to /about/ (a page search engines can index); a plain click opens the overlay as before
+  $('#info-link').addEventListener('click', e => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); location.hash = '#/info'; });
   // Instagram preview: the embed loads on the first hover, sits beside the link, and stays while the pointer moves onto it
   const igBox = document.createElement('div'); igBox.id = 'ig-preview'; igBox.setAttribute('aria-hidden', 'true'); document.body.append(igBox);
   let igHide = 0;
