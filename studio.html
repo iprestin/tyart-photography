@@ -130,6 +130,17 @@
     .pick-grid button img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
     .pick-grid button.on { outline: 3px solid var(--ink); outline-offset: -3px; }
 
+    .sum-h { margin-top: 18px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; }
+    .sum-h + .changes { margin-top: 6px; }
+    .sum-bio { display: block; margin-top: 4px; color: #111; font-size: 12px; max-width: 46ch; }
+    .sum-ink { display: inline-block; width: 12px; height: 12px; vertical-align: -1px; box-shadow: 0 0 0 1px var(--line); }
+    .sum-thumbs { display: flex; flex-wrap: wrap; gap: 4px; margin: -12px 0 18px; }
+    .sum-thumbs img { width: 52px; height: 52px; object-fit: cover; }
+    .sum-pics { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin: 8px 0 20px; }
+    .sum-pics img, .sum-pics canvas { display: block; margin-top: 6px; height: 150px; width: auto; box-shadow: 0 0 0 1px var(--line); }
+    .sum-pics canvas { aspect-ratio: 1200/630; }
+    #sheet-card { max-width: min(640px, 92vw); }
+
     /* publish sheet, toast */
     .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; padding: 18px; }
     .overlay .card { max-height: 88vh; overflow: auto; }
@@ -432,13 +443,18 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
      site.aboutPhoto / site.sharePhoto = "gallery/photo-id". Publishing rewrites about/index.html's photo and builds
      a new share image (the TY ART lettering, og-word.png, beside the photo), saved under a new name each time so
      apps that remember previews fetch it fresh; index.html and about/ are pointed at it (site.shareImage) */
-  const picOf = ref => { const [sl, id] = String(ref || '').split('/'), g = gal(sl), p = g?.photos.find(p => p.id === id && !p._new); return p ? [g, p] : null; };
-  const firstPic = () => { for (const g of draft.galleries) for (const p of g.photos) if (!p._new) return `${g.slug}/${p.id}`; return ''; };
+  // photos uploaded only for the About page or the preview live in site.photos (files in img/site/), in no gallery
+  const siteGal = () => ({ slug: 'site', title: 'Uploaded here', photos: draft.site.photos || [] });
+  const usedHere = () => new Set([draft.site.aboutPhoto, draft.site.sharePhoto]);
+  const keptExtras = () => (draft.site.photos || []).filter(p => usedHere().has('site/' + p.id));
+  const picOf = ref => { const [sl, id] = String(ref || '').split('/'), g = sl === 'site' ? siteGal() : gal(sl), p = g?.photos.find(p => p.id === id); return p ? [g, p] : null; };
+  const firstPic = () => { for (const g of draft.galleries) for (const p of g.photos) return `${g.slug}/${p.id}`; return ''; };
+  const fileURL = (g, p, w) => p._files ? URL.createObjectURL(p._files[`img/${g.slug}/${p.id}-${w}.jpg`]) : `img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-${w}.jpg`;
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('could not load ' + src)); i.src = src; });
   async function shareCanvas(s){
     const [g, p] = picOf(s.sharePhoto) || picOf(firstPic()), c = canvas(1200, 630), x = c.getContext('2d');
     const w = p.sizes.find(w => w >= 1000) || p.sizes.at(-1);
-    const [word, im] = await Promise.all([loadImg('og-word.png'), loadImg(`img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-${w}.jpg`)]);
+    const [word, im] = await Promise.all([loadImg('og-word.png'), loadImg(fileURL(g, p, w))]);
     x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 630); x.drawImage(word, 0, 0);
     // the photo's right-hand panel (470 × 630), cropped around its focus like the covers: centred across, a third down
     const A = 470 / 630, f = p.focus || [.5, .3], iw = im.naturalWidth, ih = im.naturalHeight;
@@ -458,12 +474,26 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   function picker(k){
     picking = k;
     const cur = draft.site[k] || firstPic();
-    const all = draft.galleries.flatMap(g => g.photos.filter(p => !p._new).map(p => [g, p]));
+    const grid = (g, ps) => ps.map(p => `<button data-s="pick" data-ref="${esc(g.slug + '/' + p.id)}" class="${g.slug + '/' + p.id === cur ? 'on' : ''}"><img src="${esc(thumb(g, p))}" alt="" loading="lazy" style="${focusPos(p, 1)}"></button>`).join('');
+    const sg = siteGal();
     sheetCard.innerHTML = `<h2 class="label">${k === 'aboutPhoto' ? 'About page photo' : 'Link preview photo'}</h2>
-      <p class="quiet">${k === 'aboutPhoto' ? 'Shown beside your bio on the About page.' : 'Goes beside TY ART in the picture people see when the site is shared.'} New photos can be picked once they're published.</p>
-      <div class="pick-grid">${all.map(([g, p]) => `<button data-s="pick" data-ref="${esc(g.slug + '/' + p.id)}" class="${g.slug + '/' + p.id === cur ? 'on' : ''}"><img src="${esc(thumb(g, p))}" alt="" loading="lazy" style="${focusPos(p, 1)}"></button>`).join('')}</div>
-      <div class="sheet-acts"><button class="btn" data-s="close">Cancel</button></div>`;
+      <p class="quiet">${k === 'aboutPhoto' ? 'Shown beside your bio on the About page.' : 'Goes beside TY ART in the picture people see when the site is shared.'}
+        Upload a new one (it won't appear in any gallery) or pick one of your photos.</p>
+      <div class="sheet-acts" style="margin-top:14px"><label class="btn ink">Upload a photo<input type="file" accept="image/*" id="pick-up" hidden></label><span class="quiet" id="pick-msg"></span></div>
+      ${sg.photos.length ? `<p class="quiet" style="margin-top:16px">Uploaded here</p><div class="pick-grid" style="margin-top:6px">${grid(sg, sg.photos)}</div>` : ''}
+      ${draft.galleries.filter(g => g.photos.length).map(g => `<p class="quiet" style="margin-top:16px">${esc(g.title || 'Untitled')}</p><div class="pick-grid" style="margin-top:6px">${grid(g, g.photos)}</div>`).join('')}
+      <div class="sheet-acts" style="margin-top:20px"><button class="btn" data-s="close">Cancel</button></div>`;
     sheetEl.hidden = false;
+    $('#pick-up').addEventListener('change', async e => {
+      const file = e.target.files[0]; if (!file) return;
+      const msg = $('#pick-msg'), k = picking; busy++; status();
+      try {
+        const p = await prepare(siteGal(), file, t => msg.textContent = 'Preparing: ' + t);
+        (draft.site.photos ||= []).push(p); draft.site[k] = 'site/' + p.id;
+        picking = null; sheetEl.hidden = true; route();
+      } catch (err) { msg.textContent = 'Couldn\'t use this one: ' + err.message; }
+      busy--; status();
+    });
   }
   // the files a picture change rewrites, read from the repo and changed as text
   async function siteFiles(say){
@@ -662,7 +692,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     return p;
   }
   function uniquePhotoId(g, s){
-    const taken = new Set(g.photos.map(p => p.id).concat(base.galleries.find(b => b.slug === g.slug)?.photos.map(p => p.id) || []));
+    const taken = new Set(g.photos.map(p => p.id).concat((g.slug === 'site' ? base.site.photos : base.galleries.find(b => b.slug === g.slug)?.photos)?.map(p => p.id) || []));
     let out = s, n = 2; while (taken.has(out)) out = `${s}-${n++}`; return out;
   }
   function avg(c){
@@ -723,6 +753,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   }
 
   /* ── publish ── */
+  const SITE_FIELDS = { about: 'Bio', email: 'Email', instagram: 'Instagram', tagline: 'Tagline', ink: 'Equipment colour' };
   function changes(){
     const keyOf = (g, p) => `${g.slug}/${p.id}`;
     const now = new Map(), was = new Map();
@@ -732,6 +763,11 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     for (const { p } of now.values()) if (p._new) Object.assign(put, p._files);
     for (const [k, { g, p }] of was) if (!now.has(k))
       for (const w of p.sizes) for (const ext of p.fmt || ['webp', 'jpg']) del.push(`img/${g.slug}/${p.id}-${w}.${ext}`);
+    // photos uploaded for the About page / preview: only the ones still in use are kept
+    const kept = keptExtras(), was2 = base.site.photos || [];
+    for (const p of kept) if (p._new) Object.assign(put, p._files);
+    for (const p of was2) if (!kept.some(q => q.id === p.id))
+      for (const w of p.sizes) for (const ext of p.fmt || ['webp', 'jpg']) del.push(`img/site/${p.id}-${w}.${ext}`);
     const lines = [];
     const added = [...now.values()].filter(x => x.p._new).length, removed = [...was.keys()].filter(k => !now.has(k)).length;
     if (added) lines.push(`${added} new photo${added > 1 ? 's' : ''} (${Object.keys(put).length} files)`);
@@ -753,10 +789,10 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     for (const b of base.galleries) if (!gal(b.slug)) lines.push(`Deleted gallery: ${b.title}`);
     const same = base.galleries.filter(b => gal(b.slug)).map(b => b.slug).join(), nowOrder = draft.galleries.filter(g => bg.has(g.slug)).map(g => g.slug).join();
     if (same !== nowOrder) lines.push('Galleries reordered');
-    const { aboutPhoto: a1, sharePhoto: s1, shareImage: i1, ...bs } = base.site, { aboutPhoto: a2, sharePhoto: s2, shareImage: i2, ...ds } = draft.site;
-    if (a1 !== a2) lines.push('New About page photo');
-    if (s1 !== s2) lines.push('New link preview');
-    if (JSON.stringify(bs) !== JSON.stringify(ds)) lines.push('About & contact edited');
+    const S = draft.site, B = base.site;
+    for (const [k, name] of Object.entries(SITE_FIELDS)) if ((B[k] || '') !== (S[k] || '')) lines.push(`${name} changed`);
+    if (B.aboutPhoto !== S.aboutPhoto) lines.push('New About page photo');
+    if (B.sharePhoto !== S.sharePhoto) lines.push('New link preview');
     return { put, del, lines };
   }
   const sheetEl = $('#sheet'), sheetCard = $('#sheet-card');
@@ -798,12 +834,30 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   }
   $('#publish-btn').addEventListener('click', () => {
     const { put, del, lines } = changes();
-    sheetCard.innerHTML = `<h2 class="label">Publish</h2><ul class="changes">${lines.map(l => `<li>${esc(l)}</li>`).join('') || '<li>Small edits</li>'}</ul>` +
+    sheetCard.innerHTML = `<h2 class="label">Publish: what will change on the site</h2>${summaryHTML(lines)}` +
       (preview ? `<p class="quiet" style="margin-bottom:18px">Preview: this would save galleries.json, add ${Object.keys(put).length} image files and delete ${del.length}, as one commit. Nothing is saved until the Studio is connected to GitHub.</p>
         <div class="sheet-acts"><button class="btn" data-s="close">OK</button><button class="link" data-s="json">See the galleries.json it would save</button></div><pre id="json-out" hidden style="margin-top:14px;font:11px/1.4 monospace;white-space:pre-wrap;max-height:40vh;overflow:auto;background:var(--soft);padding:10px"></pre>`
-      : `<div class="sheet-acts"><button class="btn ink" data-s="go">Publish now</button><button class="btn" data-s="close">Not yet</button></div><p class="msg" id="pub-msg"></p>`);
+      : `<p class="quiet" style="margin-bottom:16px">The site updates about a minute after you publish. If you don't see it, refresh the page (Cmd+Shift+R on a Mac; on a phone, close the tab and open it again). Let one publish finish before the next.</p>
+        <div class="sheet-acts"><button class="btn ink" data-s="go">Publish now</button><button class="btn" data-s="close">Not yet</button></div><p class="msg" id="pub-msg"></p>`);
     sheetEl.hidden = false;
+    const pv = $('#sum-share'); if (pv) shareCanvas(draft.site).then(c => pv.getContext('2d').drawImage(c, 0, 0)).catch(() => {});
   });
+  // the summary, in groups, with the new photos, the bio as it will read, and the new pictures shown
+  function summaryHTML(lines){
+    const S = draft.site, B = base.site, sec = [], li = a => `<ul class="changes">${a.map(x => `<li>${x}</li>`).join('')}</ul>`;
+    const gl = lines.filter(l => !/ changed$|^New About page photo$|^New link preview$/.test(l)).map(esc);
+    const fresh = draft.galleries.flatMap(g => g.photos.filter(p => p._new).map(p => [g, p]));
+    if (gl.length) sec.push(`<p class="sum-h">Galleries and photos</p>${li(gl)}` + (fresh.length ? `<div class="sum-thumbs">${fresh.map(([g, p]) => `<img src="${esc(thumb(g, p))}" alt="">`).join('')}</div>` : ''));
+    const site = Object.entries(SITE_FIELDS).filter(([k]) => (B[k] || '') !== (S[k] || '')).map(([k, name]) =>
+      k === 'about' ? `Bio, as it will read:<br><span class="sum-bio">${esc(S.about || '(empty)')}</span>` :
+      k === 'ink' ? `${name}: <span class="sum-ink" style="background:${esc(S.ink)}"></span> ${esc(S.ink)}` : `${name}: ${esc(B[k] || '(none)')} → ${esc(S[k] || '(none)')}`);
+    if (site.length) sec.push(`<p class="sum-h">About &amp; contact</p>${li(site)}`);
+    const pics = [];
+    if (B.aboutPhoto !== S.aboutPhoto && picOf(S.aboutPhoto)) pics.push(`<div><span class="quiet">About page photo</span><img class="sum-about" src="${esc(thumb(...picOf(S.aboutPhoto)))}" alt=""></div>`);
+    if (B.sharePhoto !== S.sharePhoto && picOf(S.sharePhoto)) pics.push(`<div><span class="quiet">Link preview</span><canvas id="sum-share" width="1200" height="630"></canvas></div>`);
+    if (pics.length) sec.push(`<p class="sum-h">Pictures</p><div class="sum-pics">${pics.join('')}</div>`);
+    return sec.join('') || li(['Small edits']);
+  }
   sheetEl.addEventListener('click', async e => {
     const s = e.target.closest('[data-s]')?.dataset.s;
     if (s === 'pick') { draft.site[picking] = e.target.closest('[data-ref]').dataset.ref; picking = null; sheetEl.hidden = true; route(); status(); return; }
@@ -834,6 +888,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       if (JSON.stringify(await remoteJSON()) !== JSON.stringify(base)) throw new Error('The site changed since you opened the Studio (maybe from another device). Copy your captions somewhere, reload, and redo them.');
       const { put, del } = changes(), br = encodeURIComponent(CONNECT.branch);
       const ref = await gh(`/git/ref/heads/${br}`), head = ref.object.sha, commit = await gh(`/git/commits/${head}`);
+      const kept = keptExtras(); if (kept.length) draft.site.photos = kept; else delete draft.site.photos;
       const extra = await siteFiles(say); Object.assign(put, extra.blobs); del.push(...extra.del);
       const tree = [], paths = Object.keys(put);
       for (const [i, path] of paths.entries()) {
@@ -852,6 +907,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       await gh(`/git/refs/heads/${br}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) });
       base = clean(draft);
       draft.galleries.forEach(g => g.photos.forEach(p => { delete p._new; delete p._files; }));
+      (draft.site.photos || []).forEach(p => { delete p._new; delete p._files; });
       sheetEl.hidden = true; route(); toast('Published. The site updates in about a minute.');
     } catch (err) { msg.style.color = '#b00'; say(err.message); btn.disabled = false; }
   }
