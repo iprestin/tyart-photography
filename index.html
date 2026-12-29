@@ -134,26 +134,12 @@
     .card h2 { font-size: 11px; font-weight: normal; letter-spacing: .04em; text-transform: uppercase; margin-bottom: 14px; }
     .links { list-style: none; margin-top: 22px; display: flex; flex-wrap: wrap; gap: 8px 20px; }
     .copy { margin-top: 22px; font-size: 11px; color: var(--grey); }
-    /* the Instagram link's hover card (after the link-preview card Prestin liked): handle, name, six photos.
-       Hover only: on touch screens the link just opens Instagram */
-    .ig-wrap { position: relative; }
-    .ig-card { position: absolute; left: 50%; bottom: calc(100% + 10px); width: min(360px, 88vw); z-index: 2;
-      background: #fff; border-radius: 10px; box-shadow: 0 10px 44px rgba(0,0,0,.18); overflow: hidden;
-      opacity: 0; visibility: hidden; transform: translate(-50%, 8px); transition: opacity .2s, transform .25s var(--ease), visibility 0s .25s;
-      text-decoration: none; color: #111; line-height: 1.35; }
-    .ig-card::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 14px; } /* keeps the hover across the gap */
-    @media (hover: hover) {
-      .ig-wrap:hover .ig-card, .ig-wrap:focus-within .ig-card { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .2s, transform .25s var(--ease), visibility 0s; }
-    }
-    .ig-head { display: flex; align-items: center; gap: 16px; padding: 20px 22px; position: relative; }
-    .ig-av { width: 58px; height: 58px; border-radius: 50%; flex: none; display: grid; place-items: center;
-      background: #fff; box-shadow: 0 0 0 1px #e3e3e3; font: 900 17px/1 'Arial Black', 'Arial', sans-serif; letter-spacing: -.02em; }
-    .ig-head b { display: block; font-size: 15px; } .ig-head span { display: block; font-size: 14px; }
-    .ig-head small { display: block; font-size: 13px; color: var(--grey); margin-top: 2px; }
-    .ig-logo { position: absolute; top: 14px; right: 14px; width: 24px; height: 24px; }
-    .ig-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; }
-    .ig-grid img { height: auto; }
-    .ig-grid picture, .ig-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+    /* hovering the Instagram link (mouse only) shows his live profile, from Instagram's own embed (as on prestinartis.com):
+       followers, posts and the grid stay current on their own. Touch screens just follow the link */
+    #ig-preview { position: fixed; z-index: 8; width: 340px; height: 374px; border-radius: 8px; overflow: hidden;
+      background: #fff; box-shadow: 0 8px 40px rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .2s; }
+    #ig-preview.show { opacity: 1; pointer-events: auto; }
+    #ig-preview iframe { width: 100%; height: 100%; border: 0; }
 
     footer { position: fixed; bottom: 0; left: 0; right: 0; z-index: 6; pointer-events: none;
       padding: 18px 22px calc(18px + env(safe-area-inset-bottom, 0px));
@@ -1311,20 +1297,30 @@ window.Field = (() => {
   function renderInfo(){
     const s = data.site || {};
     const igURL = `https://www.instagram.com/${encodeURIComponent(s.instagram || '')}/`;
-    // the hover card: six of his photos (the first of each gallery, then the rest), cropped square around their focus
-    const all = data.galleries.flatMap(g => g.photos.map((p, i) => ({ g, p, i }))).sort((a, b) => a.i - b.i).slice(0, 6);
-    const stats = [s.igFollowers && `${esc(s.igFollowers)} followers`, s.igPosts && `${esc(s.igPosts)} posts`].filter(Boolean).join(' · ');
-    const card = `<a class="ig-card" href="${igURL}" target="_blank" rel="noopener" tabindex="-1" aria-hidden="true">
-      <div class="ig-head"><div class="ig-av">TY</div><div><b>${esc(s.instagram || '')}</b><span>${esc(s.name || 'Ty Art Photography')}</span>${stats ? `<small>${stats}</small>` : ''}</div>
-        <svg class="ig-logo" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".6" stop-color="#d62976"/><stop offset=".85" stop-color="#962fbf"/><stop offset="1" stop-color="#4f5bd5"/></linearGradient></defs>
-          <rect x="2" y="2" width="20" height="20" rx="6" fill="none" stroke="url(#igg)" stroke-width="2.2"/><circle cx="12" cy="12" r="4.6" fill="none" stroke="url(#igg)" stroke-width="2.2"/><circle cx="17.6" cy="6.4" r="1.4" fill="url(#igg)"/></svg></div>
-      <div class="ig-grid">${all.map(({ g, p }) => picture(g, p, '127px', { alt: '', crop: 1 })).join('')}</div></a>`;
-    const ig = s.instagram ? `<li class="ig-wrap"><a href="${igURL}" target="_blank" rel="noopener">Instagram: @${esc(s.instagram)}</a>${card}</li>` : '';
+    const ig = s.instagram ? `<li><a class="ig-link" href="${igURL}" target="_blank" rel="noopener">Instagram: @${esc(s.instagram)}</a></li>` : '';
     const mail = s.email ? `<li><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></li>` : '';
     info.querySelector('.card').innerHTML = `<h2>${esc(s.name || 'Ty Art Photography')}</h2><p>${esc(s.about || '')}</p>` +
       `<ul class="links">${mail}${ig}</ul><p class="copy">© ${new Date().getFullYear()} Tyler Artis. All photographs all rights reserved.</p>`;
   }
   info.addEventListener('click', e => { if (e.target === info) location.hash = '#/'; });
+  // Instagram preview: the embed loads on the first hover, sits beside the link, and stays while the pointer moves onto it
+  const igBox = document.createElement('div'); igBox.id = 'ig-preview'; igBox.setAttribute('aria-hidden', 'true'); document.body.append(igBox);
+  let igHide = 0;
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const a = e.target.closest?.('.ig-link');
+    if (a) {
+      clearTimeout(igHide);
+      const h = encodeURIComponent(data?.site?.instagram || '');
+      if (!igBox.firstChild) igBox.innerHTML = `<iframe src="https://www.instagram.com/${h}/embed/" title="Instagram: @${esc(data?.site?.instagram || '')}" loading="lazy"></iframe>`;
+      const r = a.getBoundingClientRect(), W = 340, H = 374, m = 12;
+      const top = r.top - H - m > 8 ? r.top - H - m : Math.min(innerHeight - H - 8, r.bottom + m);
+      igBox.style.left = Math.max(8, Math.min(innerWidth - W - 8, r.left + r.width / 2 - W / 2)) + 'px';
+      igBox.style.top = Math.max(8, top) + 'px';
+      igBox.classList.add('show');
+    } else if (e.target.closest?.('#ig-preview')) clearTimeout(igHide);
+    else igHide = setTimeout(() => igBox.classList.remove('show'), 250);
+  });
 
   /* ── routing ── */
   function show(){
