@@ -5,7 +5,10 @@
     "about": "Tyler Artis is a Seattle-based photographer working in athletics and lifestyle. Shooting as Ty Art, he covers football, track and field and the culture around the game: the sideline, the celebration and the portrait after the whistle.",
     "email": "tyler@tyartphotography.com",
     "instagram": "tyartis_photography",
-    "ink": "#FF4F00"
+    "ink": "#FF4F00",
+    "aboutPhoto": "track-and-field/02-the-roar",
+    "sharePhoto": "track-and-field/02-the-roar",
+    "shareImage": "og-2.png"
   },
   "galleries": [
     {

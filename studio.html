@@ -120,6 +120,16 @@
     .row-ink { display: flex; align-items: center; gap: 12px; }
     .row-ink input[type=color] { width: 44px; height: 32px; border: 1px solid var(--line); background: none; padding: 2px; }
 
+    /* pictures: the About photo and the link preview */
+    .pics { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 14px 24px; align-items: start; margin-top: 30px; max-width: 760px; }
+    .pics .about-pic { width: 120px; aspect-ratio: 3/4; object-fit: cover; display: block; background: var(--soft); }
+    .pics canvas { width: 100%; max-width: 480px; aspect-ratio: 1200/630; display: block; background: var(--soft); box-shadow: 0 0 0 1px var(--line); }
+    .pics .btn { margin-top: 10px; }
+    @media (max-width: 600px) { .pics { grid-template-columns: 1fr; } }
+    .pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; margin: 16px 0 20px; width: min(560px, 80vw); }
+    .pick-grid button img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+    .pick-grid button.on { outline: 3px solid var(--ink); outline-offset: -3px; }
+
     /* publish sheet, toast */
     .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(255,255,255,.7); display: flex; align-items: center; justify-content: center; padding: 18px; }
     .overlay .card { max-height: 88vh; overflow: auto; }
@@ -409,7 +419,74 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       f('about', 'About', 'area', 'A few lines about you and what you shoot') + f('email', 'Email for bookings', 'email', 'name@example.com') +
       f('instagram', 'Instagram username', 'text', 'tyartis_photography') + f('tagline', 'Tagline') +
       `<label class="field"><span class="quiet">Equipment colour on the landing</span><span class="row-ink">
-        <input type="color" data-site="ink" value="${esc(/^#[0-9a-f]{6}$/i.test(s.ink || '') ? s.ink : '#ff4f00')}"><span class="quiet">${esc(s.ink || '')}</span></span></label></div>`;
+        <input type="color" data-site="ink" value="${esc(/^#[0-9a-f]{6}$/i.test(s.ink || '') ? s.ink : '#ff4f00')}"><span class="quiet">${esc(s.ink || '')}</span></span></label></div>` +
+      `<div class="pics">
+        <div><span class="quiet">About page photo</span><img class="about-pic" alt="" style="margin-top:8px" src="${esc(picOf(s.aboutPhoto) ? thumb(...picOf(s.aboutPhoto)) : '')}">
+          <button class="btn" data-act="pick" data-k="aboutPhoto">Change</button></div>
+        <div><span class="quiet">Link preview: what people see when the site is shared (texts, Instagram, Google)</span><canvas id="share-pv" width="1200" height="630" style="margin-top:8px"></canvas>
+          <button class="btn" data-act="pick" data-k="sharePhoto">Change photo</button></div></div>`;
+    shareCanvas(s).then(c => { const pv = $('#share-pv'); pv?.getContext('2d').drawImage(c, 0, 0); }).catch(() => {});
+  }
+
+  /* ── the About photo and the link preview ──
+     site.aboutPhoto / site.sharePhoto = "gallery/photo-id". Publishing rewrites about/index.html's photo and builds
+     a new share image (the TY ART lettering, og-word.png, beside the photo), saved under a new name each time so
+     apps that remember previews fetch it fresh; index.html and about/ are pointed at it (site.shareImage) */
+  const picOf = ref => { const [sl, id] = String(ref || '').split('/'), g = gal(sl), p = g?.photos.find(p => p.id === id && !p._new); return p ? [g, p] : null; };
+  const firstPic = () => { for (const g of draft.galleries) for (const p of g.photos) if (!p._new) return `${g.slug}/${p.id}`; return ''; };
+  const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('could not load ' + src)); i.src = src; });
+  async function shareCanvas(s){
+    const [g, p] = picOf(s.sharePhoto) || picOf(firstPic()), c = canvas(1200, 630), x = c.getContext('2d');
+    const w = p.sizes.find(w => w >= 1000) || p.sizes.at(-1);
+    const [word, im] = await Promise.all([loadImg('og-word.png'), loadImg(`img/${encodeURIComponent(g.slug)}/${encodeURIComponent(p.id)}-${w}.jpg`)]);
+    x.fillStyle = '#fff'; x.fillRect(0, 0, 1200, 630); x.drawImage(word, 0, 0);
+    // the photo's right-hand panel (470 × 630), cropped around its focus like the covers: centred across, a third down
+    const A = 470 / 630, f = p.focus || [.5, .3], iw = im.naturalWidth, ih = im.naturalHeight;
+    const sw = Math.min(iw, ih * A), sh = sw / A;
+    const sx = Math.min(iw - sw, Math.max(0, f[0] * iw - sw / 2)), sy = Math.min(ih - sh, Math.max(0, f[1] * ih - sh / 3));
+    x.imageSmoothingQuality = 'high'; x.drawImage(im, sx, sy, sw, sh, 730, 0, 470, 630);
+    return c;
+  }
+  function aboutPicture(g, p){
+    const base = `../img/${g.slug}/${p.id}`, sz = p.sizes.filter(w => w <= 1600), main = sz.at(-1) || p.sizes[0];
+    const set = ext => (sz.length ? sz : [main]).map(w => `${base}-${w}.${ext} ${w}w`).join(', '), S = '(max-width: 760px) 100vw, 440px';
+    const alt = esc((p.caption ? p.caption + ', p' : 'P') + 'hotographed by Tyler Artis');
+    return `<picture>\n` + ((p.fmt || ['webp', 'jpg']).includes('webp') ? `        <source type="image/webp" srcset="${set('webp')}" sizes="${S}">\n` : '') +
+      `        <img src="${base}-${main}.jpg" srcset="${set('jpg')}"\n          sizes="${S}" width="${p.w}" height="${p.h}" alt="${alt}">\n      </picture>`;
+  }
+  let picking = null;
+  function picker(k){
+    picking = k;
+    const cur = draft.site[k] || firstPic();
+    const all = draft.galleries.flatMap(g => g.photos.filter(p => !p._new).map(p => [g, p]));
+    sheetCard.innerHTML = `<h2 class="label">${k === 'aboutPhoto' ? 'About page photo' : 'Link preview photo'}</h2>
+      <p class="quiet">${k === 'aboutPhoto' ? 'Shown beside your bio on the About page.' : 'Goes beside TY ART in the picture people see when the site is shared.'} New photos can be picked once they're published.</p>
+      <div class="pick-grid">${all.map(([g, p]) => `<button data-s="pick" data-ref="${esc(g.slug + '/' + p.id)}" class="${g.slug + '/' + p.id === cur ? 'on' : ''}"><img src="${esc(thumb(g, p))}" alt="" loading="lazy" style="${focusPos(p, 1)}"></button>`).join('')}</div>
+      <div class="sheet-acts"><button class="btn" data-s="close">Cancel</button></div>`;
+    sheetEl.hidden = false;
+  }
+  // the files a picture change rewrites, read from the repo and changed as text
+  async function siteFiles(say){
+    const out = { blobs: {}, text: {}, del: [] }, s = draft.site, b = base.site;
+    if (!picOf(s.aboutPhoto)) s.aboutPhoto = firstPic(); // its photo was deleted
+    const aboutNew = s.aboutPhoto !== b.aboutPhoto, shareNew = s.sharePhoto !== b.sharePhoto && picOf(s.sharePhoto);
+    if (!aboutNew && !shareNew) return out;
+    const br = encodeURIComponent(CONNECT.branch), read = async path => new TextDecoder().decode(b64.from((await gh(`/contents/${path}?ref=${br}`)).content.replace(/\s/g, '')));
+    const html = { 'index.html': await read('index.html'), 'about/index.html': await read('about/index.html') };
+    if (shareNew) {
+      say('Making the link preview…');
+      const blob = await assertClean(await strip(await new Promise(r => (shareCanvas(s).then(c => c.toBlob(r, 'image/jpeg', .9))))));
+      const old = b.shareImage || 'og-2.png', path = `share/${s.sharePhoto.replace('/', '-')}-${Date.now().toString(36)}.jpg`;
+      out.blobs[path] = blob; if (old !== path) out.del.push(old); s.shareImage = path;
+      for (const k in html) html[k] = html[k].split(`https://tyartphotography.com/${old}`).join(`https://tyartphotography.com/${path}`);
+    }
+    if (aboutNew) {
+      const [g, p] = picOf(s.aboutPhoto), m = /(<!-- about-photo[^>]*-->\s*)<picture>[\s\S]*?<\/picture>(\s*<!-- \/about-photo -->)/;
+      if (!m.test(html['about/index.html'])) throw new Error('about/index.html has lost its photo markers');
+      html['about/index.html'] = html['about/index.html'].replace(m, (_, a, z) => a + aboutPicture(g, p) + z);
+    }
+    for (const k in html) out.text[k] = html[k];
+    return out;
   }
 
   /* ── edits: one listener for every input ── */
@@ -438,6 +515,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   main.addEventListener('click', e => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const act = b.dataset.act, g = currentGal();
+    if (act === 'pick') { picker(b.dataset.k); return; }
     if (act === 'new-gal') {
       const ng = { slug: uniqueSlug('new-gallery'), title: '', note: '', cover: '', photos: [] };
       draft.galleries.push(ng); location.hash = `#/g/${ng.slug}`;
@@ -675,7 +753,10 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
     for (const b of base.galleries) if (!gal(b.slug)) lines.push(`Deleted gallery: ${b.title}`);
     const same = base.galleries.filter(b => gal(b.slug)).map(b => b.slug).join(), nowOrder = draft.galleries.filter(g => bg.has(g.slug)).map(g => g.slug).join();
     if (same !== nowOrder) lines.push('Galleries reordered');
-    if (JSON.stringify(base.site) !== JSON.stringify(draft.site)) lines.push('About & contact edited');
+    const { aboutPhoto: a1, sharePhoto: s1, shareImage: i1, ...bs } = base.site, { aboutPhoto: a2, sharePhoto: s2, shareImage: i2, ...ds } = draft.site;
+    if (a1 !== a2) lines.push('New About page photo');
+    if (s1 !== s2) lines.push('New link preview');
+    if (JSON.stringify(bs) !== JSON.stringify(ds)) lines.push('About & contact edited');
     return { put, del, lines };
   }
   const sheetEl = $('#sheet'), sheetCard = $('#sheet-card');
@@ -725,7 +806,8 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   });
   sheetEl.addEventListener('click', async e => {
     const s = e.target.closest('[data-s]')?.dataset.s;
-    if (!framing && (e.target === sheetEl || s === 'close')) { sheetEl.hidden = true; return; }
+    if (s === 'pick') { draft.site[picking] = e.target.closest('[data-ref]').dataset.ref; picking = null; sheetEl.hidden = true; route(); status(); return; }
+    if (!framing && (e.target === sheetEl || s === 'close')) { picking = null; sheetEl.hidden = true; return; }
     if (s === 'json') { const o = $('#json-out'); o.hidden = !o.hidden; o.textContent = JSON.stringify(clean(draft), null, 2); }
     if (s === 'go') publish(e.target);
     if (framing && (s === 'frame-done' || s === 'frame-cancel' || e.target === sheetEl)) {
@@ -752,6 +834,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       if (JSON.stringify(await remoteJSON()) !== JSON.stringify(base)) throw new Error('The site changed since you opened the Studio (maybe from another device). Copy your captions somewhere, reload, and redo them.');
       const { put, del } = changes(), br = encodeURIComponent(CONNECT.branch);
       const ref = await gh(`/git/ref/heads/${br}`), head = ref.object.sha, commit = await gh(`/git/commits/${head}`);
+      const extra = await siteFiles(say); Object.assign(put, extra.blobs); del.push(...extra.del);
       const tree = [], paths = Object.keys(put);
       for (const [i, path] of paths.entries()) {
         say(`Uploading ${i + 1} of ${paths.length}…`);
@@ -760,6 +843,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
       }
       const json = JSON.stringify(clean(draft), null, 2) + '\n';
       tree.push({ path: 'galleries.json', mode: '100644', type: 'blob', content: json });
+      for (const [path, content] of Object.entries(extra.text)) tree.push({ path, mode: '100644', type: 'blob', content });
       tree.push({ path: 'sitemap.xml', mode: '100644', type: 'blob', content: sitemapXML(clean(draft)) }); // so Google finds new photos
       for (const path of del) tree.push({ path, mode: '100644', type: 'blob', sha: null });
       say('Saving…');
@@ -781,7 +865,7 @@ if (/^(localhost|127\.|10\.|192\.168\.)/.test(location.hostname)) {
   }
   undoBtn.addEventListener('click', () => { undoFn?.(); undoFn = null; toastEl.classList.remove('show'); });
 
-  window.Studio = { get draft(){ return draft; }, changes }; // for testing on localhost
+  window.Studio = { get draft(){ return draft; }, changes, shareCanvas, aboutPicture, picOf, strip, assertClean }; // for testing on localhost
 })();
 </script>
 </body>
